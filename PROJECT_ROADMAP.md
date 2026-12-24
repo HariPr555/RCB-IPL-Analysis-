@@ -1,30 +1,32 @@
 # Project execution plan
 
-## Phase 1 — Data ingestion (implemented in scripts/build_dataset.py)
-- [x] Cricsheet IPL JSON parser for RCB matches in 2025.
-- [x] Parser mapped to the published column names of the 2026 community CSV.
-- [x] Normalize deliveries and derive batting, bowling, team-innings and wicket facts.
-- [x] Emit a source-level data-quality summary.
-- [ ] Reconcile every 2025 and 2026 RCB match against official scorecards before treating aggregates as verified.
-- [x] Add structural validation output for duplicate delivery keys, negative runs and missing match IDs (not official-scorecard validation).
-- [x] Add a separate 2026 community match dimension and capture optional second-wicket fields.
+## Phase 1 — Ingestion and table generation
+- [x] Parse Cricsheet IPL JSON for RCB matches in 2025.
+- [x] Parse the published 2026 community CSV.
+- [x] Generate delivery, batting, bowling, team-innings and wicket facts.
+- [x] Generate observed player/team dimensions and RCB partnership stands.
+- [x] Publish generated data through GitHub Actions artifacts.
 
-## Phase 2 — Validation (next)
+## Phase 2 — Validation
+- [x] Structural checks for duplicate delivery keys, negative runs and missing match IDs.
+- [x] Reconcile 2026 source cumulative scores with delivery-derived runs/wickets (32/32 in inspected artifact).
+- [x] Reconcile partnership runs to RCB innings totals (31/31 RCB batting innings in inspected artifact).
+- [x] Flag pair-continuity anomalies (0 in 191 generated stands in inspected artifact).
+- [ ] Validate batter balls faced, bowler runs, bowler wickets, extras and legal balls against independent scorecards.
+- [ ] Reconcile every 2025 and 2026 RCB match against official IPL scorecards.
+- [ ] Build explicit player alias mappings; do not automatically merge ambiguous names.
+- [ ] Maintain a discrepancy log with source value, official value, resolution and reviewer.
 
-The pipeline now emits `ValidationChecks.csv` and `DimMatch_2026_community.csv`. A GitHub Actions workflow can build the dataset and publish the generated files as a downloadable workflow artifact. A successful build does not upgrade 2026 community data to verified status.
-1. Compare match count, innings totals, wickets and result against official scorecards.
-2. Validate extras and legal-ball calculations; review retired hurt, timed out, obstructing the field and unusual dismissal cases.
-3. Check player spellings and map aliases to stable player IDs.
-4. Record discrepancies in a validation log; never silently overwrite source values.
+## Phase 3 — Power BI model
+- [ ] Normalize a conformed DimMatch and DimDate across both seasons.
+- [ ] Stabilize player/team keys and add role-playing dimensions for batter, bowler, batting team and bowling team.
+- [x] Add starter DAX measures for runs, strike rate, economy, wickets, dots and partnerships.
+- [ ] Validate every DAX measure against source scorecards and innings tables.
+- [ ] Build overview, batting, bowling, match-by-match, phase, venue and partnership report pages.
 
-## Phase 3 — Model and Power BI
-- Star schema: DimDate, DimMatch, DimTeam, DimPlayer; FactDelivery, FactBattingInnings, FactBowlingInnings, FactTeamInnings, FactWicket.
-- Keep season and source/status columns on all facts.
-- Add partnerships only after validating batter rotation and wicket events.
-- Build overview, batting, bowling, match-by-match, phase and venue pages.
-
-## Current limitations
-- The 2026 file is community-maintained, not an official feed. Its README describes the fields and season coverage; data is labelled COMMUNITY_CSV_UNVERIFIED.
-- Cricsheet is the primary structured source for 2025; retain attribution and comply with its published data licence.
-- The pipeline does not infer ball speed, wagon wheels, pitch maps or fielding coordinates.
-- Partnerships, player/team dimensions, and official-scorecard reconciliation are not yet automated.
+## Current trust limitations
+- 2025 source status remains `PRIMARY_OPEN_DATA_PARSED`, not independently scorecard-verified.
+- 2026 source status remains `COMMUNITY_CSV_UNVERIFIED`; internal score reconciliation does not make it official.
+- Player IDs are currently build-local source-label IDs; alias resolution and long-term key stability are outstanding.
+- Partnership stands are derived from delivery sequence and need independent scorecard validation.
+- Ball speed, wagon wheels, pitch maps and fielding coordinates are unavailable from the current sources.
