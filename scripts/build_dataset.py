@@ -33,8 +33,8 @@ def get(url: str, expect_zip: bool = False) -> bytes:
             response = requests.get(url, headers=headers, timeout=TIMEOUT)
             response.raise_for_status()
             payload = response.content
-            if expect_zip and not payload.startswith(b"PK\\x03\\x04"):
-                preview = payload[:160].decode("utf-8", errors="replace").replace("\\n", " ")
+            if expect_zip and not payload.startswith(b"PK\x03\x04"):
+                preview = payload[:160].decode("utf-8", errors="replace").replace("\n", " ")
                 raise RuntimeError(
                     "Cricsheet did not return a ZIP archive (possible anti-bot challenge). "
                     f"HTTP {response.status_code}; content-type={response.headers.get('Content-Type')}; "
@@ -424,7 +424,8 @@ def main():
     d["phase"] = pd.cut(pd.to_numeric(d.over_number, errors="coerce"), [-1,5,14,19],
                         labels=["Powerplay","Middle","Death"]).astype("string").fillna("Other")
     d, alias_map = apply_player_aliases(d)
-    batting, bowling, team, wickets = build_aggregates(d)\n    players, teams, alias_review = build_dimensions(d, alias_map)
+    batting, bowling, team, wickets = build_aggregates(d)
+    players, teams, alias_review = build_dimensions(d, alias_map)
     partnerships = build_partnerships(d)
     d.to_csv(OUT/"FactDelivery_RCB.csv", index=False)
     m25.to_csv(OUT/"DimMatch_2025.csv", index=False)
