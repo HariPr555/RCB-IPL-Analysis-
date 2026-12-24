@@ -1,4 +1,5 @@
--- Starter measures. Confirm column names and relationships before use.
+-- Measures for the generated FactDelivery_RCB table.
+-- Import the CSV as FactDelivery. Keep source_name and data_status visible in QA pages.
 
 RCB Batter Runs =
 CALCULATE(
@@ -6,7 +7,7 @@ CALCULATE(
     FactDelivery[is_rcb_batting] = TRUE()
 )
 
-RCB Innings Total =
+RCB Team Runs =
 CALCULATE(
     SUM(FactDelivery[runs_total]),
     FactDelivery[is_rcb_batting] = TRUE()
@@ -18,22 +19,41 @@ CALCULATE(
     FactDelivery[is_rcb_batting] = TRUE()
 )
 
-RCB Bowling Runs Conceded =
-CALCULATE(
-    SUM(FactDelivery[bowler_runs]),
-    FactDelivery[is_rcb_bowling] = TRUE()
-)
-
-RCB Legal Balls Faced =
+RCB Batting Balls Faced =
 CALCULATE(
     COUNTROWS(FactDelivery),
     FactDelivery[is_rcb_batting] = TRUE(),
+    FactDelivery[wide] = 0
+)
+
+RCB Batting Strike Rate =
+DIVIDE([RCB Batter Runs] * 100, [RCB Batting Balls Faced])
+
+RCB Bowling Runs Conceded =
+CALCULATE(
+    SUMX(
+        FactDelivery,
+        FactDelivery[runs_total] - FactDelivery[bye] - FactDelivery[legbye]
+    ),
+    FactDelivery[is_rcb_bowling] = TRUE()
+)
+
+RCB Legal Balls Bowled =
+CALCULATE(
+    COUNTROWS(FactDelivery),
+    FactDelivery[is_rcb_bowling] = TRUE(),
     FactDelivery[wide] = 0,
     FactDelivery[noball] = 0
 )
 
-RCB Batting Strike Rate =
-DIVIDE([RCB Batter Runs] * 100, [RCB Legal Balls Faced])
+RCB Bowling Economy =
+DIVIDE([RCB Bowling Runs Conceded] * 6, [RCB Legal Balls Bowled])
+
+RCB Wickets =
+CALCULATE(
+    SUM(FactDelivery[wicket_flag]),
+    FactDelivery[is_rcb_bowling] = TRUE()
+)
 
 RCB Boundary Runs =
 CALCULATE(
@@ -52,5 +72,15 @@ CALCULATE(
 RCB Dot Ball % =
 DIVIDE(
     [RCB Dot Deliveries],
-    CALCULATE(COUNTROWS(FactDelivery), FactDelivery[is_rcb_batting] = TRUE())
+    CALCULATE(
+        COUNTROWS(FactDelivery),
+        FactDelivery[is_rcb_batting] = TRUE()
+    )
 )
+
+-- Partnership table measures (FactPartnership_RCB imported as FactPartnership).
+RCB Partnership Runs =
+SUM(FactPartnership[runs])
+
+RCB Highest Partnership =
+MAX(FactPartnership[runs])
