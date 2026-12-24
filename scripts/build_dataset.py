@@ -493,6 +493,7 @@ def main():
     batting["player_id"] = batting.batter.map(player_id_map)
     bowling["player_id"] = bowling.bowler.map(player_id_map)
     wickets["dismissed_player_id"] = wickets.dismissed_player.map(player_id_map)
+    wickets["batter_id"] = wickets.batter.map(player_id_map)
     partnerships["batter_1_id"] = partnerships.batter_1.map(player_id_map)
     partnerships["batter_2_id"] = partnerships.batter_2.map(player_id_map)
     for frame in [batting, bowling, wickets, partnerships]:
