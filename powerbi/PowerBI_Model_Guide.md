@@ -22,6 +22,8 @@ Import these generated CSVs from the same `data/generated` folder and use the mo
 | PlayerAliasReview.csv | PlayerAliasReview |
 | ScorecardReconciliation.csv | ScorecardReconciliation |
 | PlayerScorecardReconciliation.csv | PlayerScorecardReconciliation |
+| OfficialScorecardValidation.csv | OfficialScorecardValidation |
+| official_bowling_scorecard_validation.csv | OfficialBowlingScorecardValidation (manual evidence ledger) |
 
 ## 2. Relationships
 
@@ -76,12 +78,12 @@ For multiple player/team roles, duplicate the dimension in Power Query (for exam
 - Boundary metrics must filter to `non_boundary_available = TRUE` and `non_boundary = FALSE`. Recalculate this coverage for both seasons from Cricsheet's JSON fields; do not carry forward the old community-source coverage assumptions. Cricsheet's `actual_delivery` label is retained separately from the unique delivery row sequence.
 - Match win percentage must use only matches with a known winner. Both seasons now use Cricsheet match metadata; still display only results that are populated in the source.
 - Use `FieldAvailability` to explain unavailable fields; check its `record_grain` before interpreting coverage percentages. Never interpret missing as zero.
-- Keep source and data status visible; both seasons currently use Cricsheet, while the old 2026 community file is quarantined. Only the 2026 Final currently has partial scorecard reconciliation.
+- Keep source and data status visible; both seasons currently use Cricsheet, while the old 2026 community file is quarantined. 2025 Match 1, 2025 Match 20 and the 2026 Final currently have partial scorecard reconciliation; see the reference register for exact fields verified.
 
 ## 5. Official scorecard reconciliation workflow
 
-The generated `ScorecardReconciliation` and `PlayerScorecardReconciliation` tables contain source figures and blank official-scorecard fields. Populate official figures and source URLs only after checking the corresponding official scorecard; change `review_status` from `PENDING_OFFICIAL_SCORECARD` only after the comparison is complete. Do not overwrite source figures.
+The generated `ScorecardReconciliation` and `PlayerScorecardReconciliation` tables contain source figures and blank official-scorecard fields. Populate official figures and source URLs only after checking the corresponding official scorecard; change `review_status` from `PENDING_OFFICIAL_SCORECARD` only after the comparison is complete. Do not overwrite source figures. Keep batter and innings-total comparisons in `OfficialScorecardValidation`; keep bowling figures in `OfficialBowlingScorecardValidation` because runs conceded, overs and wickets need dedicated columns.
 
 ## 6. Validation before publication
 
-The pipeline checks structural integrity, innings totals, partnership-run totals, player aggregate-to-delivery reconciliation, and wicket-event row counts for both Cricsheet seasons. These are automated internal checks; they do not replace independent official scorecard verification. These are automated internal checks; they do not replace independent official scorecard verification.
+The pipeline checks structural integrity, innings totals, partnership-run totals, player aggregate-to-delivery reconciliation, and wicket-event row counts for both Cricsheet seasons. These are automated internal checks; they do not replace independent official scorecard verification.
