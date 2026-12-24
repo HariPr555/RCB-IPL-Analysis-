@@ -2,7 +2,7 @@
 
 ## 1. Import and rename tables
 
-Import these generated CSVs from the same `data/generated` folder and use the model names below. The official validation ledgers are copied into the artifact from `data/verified` by the build script:
+Import the generated CSVs from the same `data/generated` folder. For a faster setup, paste `Power_Query_Import_Template.m` into a blank query named `RCB_Data`, change its `pDataFolder` value, then create reference queries using the expressions documented at the bottom of that file. Use the model names below:
 
 | CSV | Model table |
 |---|---|
@@ -78,11 +78,11 @@ For multiple player/team roles, duplicate the dimension in Power Query (for exam
 - Boundary metrics must filter to `non_boundary_available = TRUE` and `non_boundary = FALSE`. Recalculate this coverage for both seasons from Cricsheet's JSON fields; do not carry forward the old community-source coverage assumptions. Cricsheet's `actual_delivery` label is retained separately from the unique delivery row sequence.
 - Match win percentage must use only matches with a known winner. Both seasons now use Cricsheet match metadata; still display only results that are populated in the source.
 - Use `FieldAvailability` to explain unavailable fields; check its `record_grain` before interpreting coverage percentages. Never interpret missing as zero.
-- Keep source and data status visible; both seasons currently use Cricsheet, while the old 2026 community file is quarantined. 2025 Match 1, 2025 Match 20 and the 2026 Final currently have partial scorecard reconciliation; see the reference register for exact fields verified.
+- Keep source and data status visible; both seasons currently use Cricsheet, while the old 2026 community file is quarantined. The current generated validation file contains nine MATCH rows, all scoped to the 2026 Final: two innings-total comparisons and seven RCB batter runs/balls comparisons. This is partial reconciliation, not verification of nine separate matches. GT batter rows and RCB bowling figures remain unchecked; see the official reference register for the full source status.
 
 ## 5. Official scorecard reconciliation workflow
 
-The generated `ScorecardReconciliation` and `PlayerScorecardReconciliation` tables contain source figures and blank official-scorecard fields. Populate official figures and source URLs only after checking the corresponding official scorecard; change `review_status` from `PENDING_OFFICIAL_SCORECARD` only after the comparison is complete. Do not overwrite source figures. Keep batter and innings-total comparisons in `OfficialScorecardValidation`; keep bowling figures in `OfficialBowlingScorecardValidation` because runs conceded, overs and wickets need dedicated columns.
+The generated `ScorecardReconciliation` and `PlayerScorecardReconciliation` tables contain source figures and blank official-scorecard fields. Populate official figures and source URLs only after checking the corresponding official scorecard; change `review_status` from `PENDING_OFFICIAL_SCORECARD` only after the comparison is complete. Do not overwrite source figures. Keep batter and innings-total comparisons in `OfficialScorecardValidation`; bowling figures are not currently independently reconciled in a dedicated validation table. Do not infer bowling verification from the batting/innings validation rows.
 
 ## 6. Validation before publication
 
