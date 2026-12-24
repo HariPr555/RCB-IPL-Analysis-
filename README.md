@@ -13,7 +13,7 @@ The pipeline downloads the Cricsheet IPL JSON archive for both 2025 and 2026, fi
 
 ## Latest successful build
 
-The current Cricsheet-only rebuild (20 CSV files) is successful on [GitHub Actions run 51601985320](https://github.com/HariPr555/RCB-IPL-Analysis-/actions/runs/51598528463). The artifact SHA-256 is `d92b32c2084077ac273755cac5e14d9aa049dfcc3e51dc25476d3ab58867b013`. It replaces the previous 2026 community CSV ingestion with Cricsheet JSON for both seasons.
+The current Cricsheet-only rebuild (20 CSV files) is successful on [GitHub Actions run 51601985320](https://github.com/HariPr555/RCB-IPL-Analysis-/actions/runs/51601985320). The artifact SHA-256 is `d92b32c2084077ac273755cac5e14d9aa049dfcc3e51dc25476d3ab58867b013`. It replaces the previous 2026 community CSV ingestion with Cricsheet JSON for both seasons.
 
 - 7,217 delivery rows across 31 RCB matches: 3,450 deliveries / 15 matches in 2025 and 3,767 deliveries / 16 matches in 2026.
 - 221 batting-innings player rows, 178 bowling-innings player rows, 62 team innings, 367 wicket events and 191 RCB partnership stands.
