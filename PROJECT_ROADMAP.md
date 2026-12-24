@@ -26,7 +26,7 @@
 - [x] Identify the community CSV final mismatch, quarantine it, and verify the replacement Cricsheet final's RCB batting figures and innings totals against IPLT20.
 - [ ] Independently reconcile remaining match and player scorecards against official IPL scorecards.
 - [x] Investigate the 2026 community-source mismatch and remove that source from the active model; retain its discrepancy log for audit.
-- [ ] Review remaining unmapped player labels and document any further aliases with evidence.
+- [ ] Review the 165 remaining unmapped player labels and document further aliases only where scorecard or roster evidence supports them.
 - [ ] Validate unusual dismissals, penalties, super overs, forfeits and other edge cases against scorecards.
 
 ## Phase 3 — Power BI model and report
