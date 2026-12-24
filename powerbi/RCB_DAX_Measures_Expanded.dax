@@ -50,14 +50,20 @@ SUM(FactBattingInnings[runs])
 RCB Balls Faced (Innings Fact) =
 SUM(FactBattingInnings[balls_faced])
 
+-- Requires DimBatter -> FactBattingInnings[player_id] and
+-- DimDismissedPlayer -> FactWicket[dismissed_player_id] role-playing relationships.
+-- TREATAS carries the selected batter identity into the wicket-event fact.
+RCB Batter Dismissals =
+CALCULATE(
+    COUNTROWS(FactWicket),
+    FactWicket[batting_team] = "Royal Challengers Bengaluru",
+    TREATAS(VALUES(DimBatter[player_id]), FactWicket[dismissed_player_id])
+)
+
 RCB Batting Average =
 DIVIDE(
     [RCB Batter Runs (Innings Fact)],
-    CALCULATE(
-        COUNTROWS(FactBattingInnings),
-        FactBattingInnings[balls_faced] >= 0,
-        FactBattingInnings[runs] >= 0
-    )
+    [RCB Batter Dismissals]
 )
 
 RCB Batter Strike Rate (Aggregate) =
@@ -187,8 +193,7 @@ CALCULATE(
     PlayerAliasReview[mapping_status] = "UNMAPPED_REVIEW"
 )
 
--- Caution: batting average above is a simple innings-row proxy, not a dismissal-based
--- player average. For authoritative player average, derive dismissals from FactWicket
--- with the correct player role dimension and exclude not-out innings.
+-- Batting average is dismissal-aware: dismissed_player_id is counted from FactWicket.
+-- The DimBatter selection is transferred with TREATAS; not-out innings are not counted as dismissals.
 -- For bowling wicket counts, use FactBowlingInnings[wickets] or bowler_wicket,
 -- not total wicket_flag (which includes non-bowler dismissals).
