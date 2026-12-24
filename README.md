@@ -21,10 +21,12 @@ The pipeline downloads Cricsheet IPL JSON for 2025 and a community-maintained CS
 - `FactPartnership_RCB.csv` — derived RCB batting stands, player IDs, continuity and innings-run reconciliation.
 - `DimPlayer.csv` — canonical player names, deterministic IDs, source labels and observed roles.
 - `PlayerAliasReview.csv` — explicit mapped aliases and all source labels still requiring review.
+- `DimDate.csv` — shared calendar dimension.
+- `DimMatch_RCB.csv` — conformed season-qualified match dimension.
 - `DimTeam.csv` — team names and deterministic IDs.
 - `DimMatch_RCB.csv` — conformed match dimension with season-qualified match key and date key.
 - `DimDate.csv` — calendar dimension.
-- `DataQuality.csv` and `ValidationChecks.csv` — source status and automated checks.
+- `DataQuality.csv`, `ValidationChecks.csv` and `FieldAvailability.csv` — source status, automated checks and field-level coverage.
 
 Player alias overrides are maintained in `data/mappings/player_aliases.csv`. Only explicit entries are merged. Other labels remain separate and appear as `UNMAPPED_REVIEW`; do not merge names based only on initials or similarity. Player and team IDs are deterministic hashes of canonical labels, so they remain stable as new names are added.
 
