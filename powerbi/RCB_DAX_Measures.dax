@@ -1,0 +1,56 @@
+-- Starter measures. Confirm column names and relationships before use.
+
+RCB Batter Runs =
+CALCULATE(
+    SUM(FactDelivery[runs_batter]),
+    FactDelivery[is_rcb_batting] = TRUE()
+)
+
+RCB Innings Total =
+CALCULATE(
+    SUM(FactDelivery[runs_total]),
+    FactDelivery[is_rcb_batting] = TRUE()
+)
+
+RCB Extras =
+CALCULATE(
+    SUM(FactDelivery[extras]),
+    FactDelivery[is_rcb_batting] = TRUE()
+)
+
+RCB Bowling Runs Conceded =
+CALCULATE(
+    SUM(FactDelivery[bowler_runs]),
+    FactDelivery[is_rcb_bowling] = TRUE()
+)
+
+RCB Legal Balls Faced =
+CALCULATE(
+    COUNTROWS(FactDelivery),
+    FactDelivery[is_rcb_batting] = TRUE(),
+    FactDelivery[wide] = 0,
+    FactDelivery[noball] = 0
+)
+
+RCB Batting Strike Rate =
+DIVIDE([RCB Batter Runs] * 100, [RCB Legal Balls Faced])
+
+RCB Boundary Runs =
+CALCULATE(
+    SUM(FactDelivery[runs_batter]),
+    FactDelivery[is_rcb_batting] = TRUE(),
+    FactDelivery[runs_batter] IN {4, 6}
+)
+
+RCB Dot Deliveries =
+CALCULATE(
+    COUNTROWS(FactDelivery),
+    FactDelivery[is_rcb_batting] = TRUE(),
+    FactDelivery[runs_total] = 0
+)
+
+RCB Dot Ball % =
+DIVIDE(
+    [RCB Dot Deliveries],
+    CALCULATE(COUNTROWS(FactDelivery), FactDelivery[is_rcb_batting] = TRUE())
+)
