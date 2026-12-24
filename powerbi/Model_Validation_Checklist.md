@@ -1,6 +1,6 @@
 # Power BI model validation checklist
 
-Use this after importing the latest `rcb-ipl-generated-data` artifact. This checklist is based on the actual generated CSV headers from the successful 24 December 2026 build.
+Use this after importing the latest `rcb-ipl-generated-data` artifact. This checklist is based on the actual generated CSV headers from successful GitHub Actions build #28 on 24 December 2026.
 
 ## 1. Import these tables
 
@@ -82,6 +82,7 @@ Show the following without combining their meanings:
 - Unavailable: no reliable value in the selected source; display blank or “Unavailable”, never zero.
 
 Current dataset checkpoint:
+- 20 CSV files in the artifact, including 18 official innings/batting validation rows and 5 official bowling validation rows.
 - 7,217 delivery rows across 31 RCB matches: 2025 = 3,450 / 15 matches; 2026 = 3,767 / 16 matches.
 - 43/43 automated validation checks passed.
 - 165 source player labels remain unmapped and should remain separate pending review.
