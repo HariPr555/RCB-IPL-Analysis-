@@ -246,6 +246,94 @@ def build_validation(deliveries: pd.DataFrame, team_innings: pd.DataFrame):
     return pd.DataFrame(rows)
 
 
+
+def build_dimensions(deliveries: pd.DataFrame):
+    """Create conformed player/team dimensions; names are source labels, not alias-resolved identities."""
+    player_rows = []
+    player_cols = ["batter", "non_striker", "bowler", "dismissed_player"]
+    for col in player_cols:
+        if col not in deliveries.columns:
+            continue
+        values = deliveries[col].fillna("").astype(str)
+        if col == "dismissed_player":
+            values = values.str.split("|").explode()
+        for name in values:
+            name = str(name).strip()
+            if name:
+                player_rows.append({"player_name": name, "role_seen": col})
+    players = pd.DataFrame(player_rows).drop_duplicates()
+    if players.empty:
+        players = pd.DataFrame(columns=["player_name", "player_id", "roles_observed"])
+    else:
+        roles = players.groupby("player_name")["role_seen"].agg(lambda x: "|".join(sorted(set(x))))
+        players = roles.reset_index(name="roles_observed").sort_values("player_name").reset_index(drop=True)
+        players.insert(0, "player_id", ["P" + str(i).zfill(4) for i in range(1, len(players)+1)])
+
+    team_names = sorted(set(deliveries.batting_team.dropna().astype(str)) |
+                        set(deliveries.bowling_team.dropna().astype(str)))
+    teams = pd.DataFrame({"team_id": ["T" + str(i).zfill(3) for i in range(1, len(team_names)+1)],
+                          "team_name": team_names})
+    return players, teams
+
+
+def build_partnerships(deliveries: pd.DataFrame):
+    """Derive RCB batting stands from delivery sequence; flag pair changes without a wicket."""
+    rows = []
+    d = deliveries[deliveries.batting_team.map(is_rcb)].copy()
+    for keys, group in d.groupby(["season", "match_id", "innings", "batting_team", "bowling_team"],
+                                 sort=False, dropna=False):
+        group = group.sort_values("delivery_number", kind="stable")
+        stand_no = 0
+        current_pair = None
+        runs = balls = legal = wickets = 0
+        start_delivery = None
+        continuity = "OK"
+        last_delivery = None
+        for row in group.itertuples(index=False):
+            pair = tuple(sorted([str(row.batter), str(row.non_striker)]))
+            if current_pair is None:
+                stand_no += 1
+                current_pair = pair
+                start_delivery = int(row.delivery_number)
+                runs = balls = legal = wickets = 0
+            elif pair != current_pair:
+                rows.append({"season": int(keys[0]), "match_id": keys[1], "innings": int(keys[2]),
+                             "batting_team": keys[3], "bowling_team": keys[4],
+                             "partnership_number": stand_no, "batter_1": current_pair[0],
+                             "batter_2": current_pair[1], "runs": runs, "delivery_rows": balls,
+                             "legal_balls": legal, "wickets_lost": wickets,
+                             "start_delivery": start_delivery, "end_delivery": last_delivery,
+                             "continuity_status": "REVIEW_PAIR_CHANGED_WITHOUT_WICKET"})
+                stand_no += 1
+                current_pair = pair
+                start_delivery = int(row.delivery_number)
+                runs = balls = legal = wickets = 0
+                continuity = "REVIEW_PAIR_CHANGED_WITHOUT_WICKET"
+            runs += int(row.runs_total or 0)
+            balls += 1
+            legal += int((int(row.wide or 0) == 0) and (int(row.noball or 0) == 0))
+            wickets += int(row.wicket_flag or 0)
+            last_delivery = int(row.delivery_number)
+            if int(row.wicket_flag or 0) > 0:
+                rows.append({"season": int(keys[0]), "match_id": keys[1], "innings": int(keys[2]),
+                             "batting_team": keys[3], "bowling_team": keys[4],
+                             "partnership_number": stand_no, "batter_1": current_pair[0],
+                             "batter_2": current_pair[1], "runs": runs, "delivery_rows": balls,
+                             "legal_balls": legal, "wickets_lost": wickets,
+                             "start_delivery": start_delivery, "end_delivery": last_delivery,
+                             "continuity_status": continuity})
+                current_pair = None
+                continuity = "OK"
+        if current_pair is not None:
+            rows.append({"season": int(keys[0]), "match_id": keys[1], "innings": int(keys[2]),
+                         "batting_team": keys[3], "bowling_team": keys[4],
+                         "partnership_number": stand_no, "batter_1": current_pair[0],
+                         "batter_2": current_pair[1], "runs": runs, "delivery_rows": balls,
+                         "legal_balls": legal, "wickets_lost": wickets,
+                         "start_delivery": start_delivery, "end_delivery": last_delivery,
+                         "continuity_status": continuity})
+    return pd.DataFrame(rows)
+
 def main():
     print("Downloading Cricsheet IPL JSON...")
     d25, m25 = parse_cricsheet(get(CRICSHEET))
@@ -260,6 +348,8 @@ def main():
     d["phase"] = pd.cut(pd.to_numeric(d.over_number, errors="coerce"), [-1,5,14,19],
                         labels=["Powerplay","Middle","Death"]).astype("string").fillna("Other")
     batting, bowling, team, wickets = build_aggregates(d)
+    players, teams = build_dimensions(d)
+    partnerships = build_partnerships(d)
     d.to_csv(OUT/"FactDelivery_RCB.csv", index=False)
     m25.to_csv(OUT/"DimMatch_2025.csv", index=False)
     m26 = d26.groupby("match_id", dropna=False).agg(
@@ -272,6 +362,9 @@ def main():
     bowling.to_csv(OUT/"FactBowlingInnings_RCB.csv", index=False)
     team.to_csv(OUT/"FactTeamInnings_RCB.csv", index=False)
     wickets.to_csv(OUT/"FactWicket_RCB.csv", index=False)
+    players.to_csv(OUT/"DimPlayer.csv", index=False)
+    teams.to_csv(OUT/"DimTeam.csv", index=False)
+    partnerships.to_csv(OUT/"FactPartnership_RCB.csv", index=False)
     quality = pd.DataFrame([
         {"season":2025,"source_name":"Cricsheet IPL JSON","records_loaded":len(d25),"matches_loaded":len(m25),
          "status":"PRIMARY_OPEN_DATA_PARSED","notes":"Reconcile against official scorecards; Cricsheet attribution and license apply."},
