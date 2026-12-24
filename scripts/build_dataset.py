@@ -1,10 +1,11 @@
-"""Build RCB IPL 2025-2026 analytics tables from Cricsheet JSON and 2026 community CSV.
+"""Build RCB IPL 2025-2026 analytics tables from Cricsheet IPL JSON.
 
 Run: python -m pip install -r requirements.txt
      python scripts/build_dataset.py
 
-The 2025 source is Cricsheet. The 2026 CSV is community-maintained and remains
-COMMUNITY_CSV_UNVERIFIED until independently reconciled with official scorecards.
+Cricsheet is the primary open ball-by-ball source for both seasons. Data is parsed
+and internally validated, but is not labelled official-scorecard verified until
+independent scorecard reconciliation is complete.
 """
 from __future__ import annotations
 import hashlib, io, json, re, time, zipfile
@@ -106,7 +107,7 @@ def parse_cricsheet(blob: bytes):
                         for wicket in wickets:
                             fielders.extend(f.get("name", "") for f in wicket.get("fielders", []) if f.get("name"))
                         delivery_rows.append({
-                            "season": 2025, "match_id": match_id, "match_date": str(dates[0]) if dates else "",
+                            "season": season, "match_id": match_id, "match_date": str(dates[0]) if dates else "",
                             "venue": info.get("venue", ""), "innings": innings_no,
                             "batting_team": batting, "bowling_team": bowling, "over_number": over_no,
                             "ball_in_over": actual_ball, "actual_delivery": actual_delivery, "actual_delivery_source_available": actual_delivery_source_available, "delivery_number": sequence,
@@ -604,7 +605,7 @@ def main():
         delivery_total = len(group)
         specs = [
             ("actual_delivery_label", int(group.actual_delivery_source_available.sum()), delivery_total, "delivery", "Source delivery label; delivery_number preserves unique row sequence."),
-            ("non_boundary_flag", int(group.non_boundary_available.sum()), delivery_total, "delivery", "Unavailable in the 2026 community source; boundary metrics exclude those rows."),
+            ("non_boundary_flag", int(group.non_boundary_available.sum()), delivery_total, "delivery", "Cricsheet JSON field availability; use the recorded availability flag before computing boundary measures."),
             ("fielder_name", int(wicket_group.fielder.fillna("").astype(str).str.strip().ne("").sum()), len(wicket_group), "wicket_event", "Sparse event-level field; populated where a fielder is identified."),
             ("cumulative_team_score", int(group.source_team_score.fillna("").astype(str).str.strip().ne("").sum()), delivery_total, "delivery", "Source cumulative innings score string."),
             ("match_winner", int(match_group.winner.fillna("").astype(str).str.strip().ne("").sum()), len(match_group), "match", "Match result metadata from the source."),
@@ -661,7 +662,7 @@ def main():
 
     build_validation(d, team, partnerships, batting, bowling, wickets, players, teams, dim_match).to_csv(OUT/"ValidationChecks.csv", index=False)
     print("Build complete:", OUT)
-    print("NOTE: 2026 remains community-sourced and not independently verified. Player IDs are deterministic from canonical names; only explicit mappings are merged, and unmapped labels remain in PlayerAliasReview.csv.")
+    print("NOTE: 2025-2026 use Cricsheet primary open data; independent official scorecard reconciliation is still pending. Player IDs are deterministic from canonical names; only explicit mappings are merged, and unmapped labels remain in PlayerAliasReview.csv.")
 
 if __name__ == "__main__":
     main()
