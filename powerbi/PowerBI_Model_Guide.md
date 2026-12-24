@@ -20,6 +20,8 @@ Import these generated CSVs from the same `data/generated` folder and use the mo
 | ValidationChecks.csv | ValidationChecks |
 | FieldAvailability.csv | FieldAvailability |
 | PlayerAliasReview.csv | PlayerAliasReview |
+| ScorecardReconciliation.csv | ScorecardReconciliation |
+| PlayerScorecardReconciliation.csv | PlayerScorecardReconciliation |
 
 ## 2. Relationships
 
@@ -76,6 +78,10 @@ For multiple player/team roles, duplicate the dimension in Power Query (for exam
 - Use `FieldAvailability` to explain unavailable fields; check its `record_grain` before interpreting coverage percentages. Never interpret missing as zero.
 - Keep source and data status visible, especially when comparing 2025 Cricsheet data with 2026 community data.
 
-## 5. Validation before publication
+## 5. Official scorecard reconciliation workflow
+
+The generated `ScorecardReconciliation` and `PlayerScorecardReconciliation` tables contain source figures and blank official-scorecard fields. Populate official figures and source URLs only after checking the corresponding official scorecard; change `review_status` from `PENDING_OFFICIAL_SCORECARD` only after the comparison is complete. Do not overwrite source figures.
+
+## 6. Validation before publication
 
 The pipeline checks structural integrity, source cumulative score reconciliation for 2026, partnership-run totals, player aggregate-to-delivery reconciliation, and wicket-event row counts. These are automated internal checks; they do not replace independent official scorecard verification.
