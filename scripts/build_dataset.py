@@ -181,7 +181,7 @@ def build_aggregates(deliveries: pd.DataFrame):
     wickets = d[d.wicket_flag > 0][["season","match_id","match_date","innings","over_number","ball_in_over","batter","dismissed_player","wicket_type","fielder","source_name","data_status"]].copy()
     return batting, bowling, team, wickets
 
-def build_validation(deliveries: pd.DataFrame, team_innings: pd.DataFrame):
+def build_validation(deliveries: pd.DataFrame, team_innings: pd.DataFrame, partnerships: pd.DataFrame):
     """Structural checks only; these do not constitute official scorecard verification."""
     rows = []
     for season, group in deliveries.groupby("season"):
@@ -198,6 +198,18 @@ def build_validation(deliveries: pd.DataFrame, team_innings: pd.DataFrame):
                      "value": int(len(group)), "expected": "delivery-row aggregation",
                      "status": "PASS" if group.total_runs.notna().all() else "REVIEW"})
 
+    # Reconcile RCB partnership totals to RCB team-innings totals.
+    rcb_innings = team_innings[team_innings.batting_team.map(is_rcb)].copy()
+    if not rcb_innings.empty:
+        partner_totals = partnerships.groupby(["season", "match_id", "innings"], dropna=False).agg(partnership_runs=("runs", "sum")).reset_index()
+        comparison = rcb_innings.merge(partner_totals, on=["season", "match_id", "innings"], how="left")
+        comparison["partnership_runs"] = comparison["partnership_runs"].fillna(-1)
+        matched = comparison.total_runs == comparison.partnership_runs
+        for season, group in comparison.assign(_matched=matched).groupby("season"):
+            rows.append({"season": int(season), "check": "partnership_runs_match_innings_total", "value": int(group._matched.sum()), "expected": int(len(group)), "status": "PASS" if bool(group._matched.all()) else "REVIEW"})
+    for season, group in partnerships.groupby("season"):
+        review_count = int(group.continuity_status.ne("OK").sum())
+        rows.append({"season": int(season), "check": "partnership_pair_continuity_review_count", "value": review_count, "expected": 0, "status": "PASS" if review_count == 0 else "REVIEW"})
     # Reconcile the final cumulative source score in each 2026 innings with
     # totals independently re-derived from the delivery rows. tail(1) preserves
     # the original CSV row order, which matters for repeated over.ball labels.
@@ -373,9 +385,9 @@ def main():
          "notes":"Schema checked against source README; verify each match and innings total against official scorecards."}
     ])
     quality.to_csv(OUT/"DataQuality.csv", index=False)
-    build_validation(d, team).to_csv(OUT/"ValidationChecks.csv", index=False)
+    build_validation(d, team, partnerships).to_csv(OUT/"ValidationChecks.csv", index=False)
     print("Build complete:", OUT)
-    print("NOTE: 2026 is not independently verified. Structural checks are not scorecard reconciliation. Partnerships and player/team dimensions are not generated yet.")
+    print("NOTE: 2026 is community-sourced and not independently verified. Internal checks do not replace official scorecard verification. Player IDs are build-local source-label keys; alias resolution is not implemented.")
 
 if __name__ == "__main__":
     main()
