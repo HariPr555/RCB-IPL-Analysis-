@@ -209,11 +209,11 @@ def build_validation(deliveries: pd.DataFrame, team_innings: pd.DataFrame):
                 ["match_id", "innings", "batting_team"], sort=False, dropna=False
             ).tail(1).copy()
             final_rows["parsed_runs"] = pd.to_numeric(
-                final_rows.source_team_score.str.extract(r"^(\\d+)/(\\d+)$")[0],
+                final_rows.source_team_score.str.extract(r"^(\d+)/(\d+)$")[0],
                 errors="coerce"
             )
             final_rows["parsed_wickets"] = pd.to_numeric(
-                final_rows.source_team_score.str.extract(r"^(\\d+)/(\\d+)$")[1],
+                final_rows.source_team_score.str.extract(r"^(\d+)/(\d+)$")[1],
                 errors="coerce"
             )
             derived = source.groupby(
