@@ -1,33 +1,47 @@
 # RCB IPL Analysis | 2025–2026
 
-A Power BI analytics project for Royal Challengers Bengaluru (RCB), covering season-level comparisons and a ball-by-ball data model.
+A Power BI analytics project for Royal Challengers Bengaluru (RCB), covering match-level and ball-by-ball performance.
 
-## Repository status
-This repository contains a starter analytics kit: source register, data-status rules, selected source-attributed season aggregates, CSV schemas, and starter DAX measures. It is **not yet a complete, independently validated ball-by-ball dataset**.
+## Quick start
 
-## Folder structure
-- `data/verified/`: selected source-attributed season aggregates. Secondary-source figures are labelled and should be reconciled.
-- `data/templates/`: CSV schemas for the intended Power BI star schema.
-- `powerbi/`: starter DAX measures.
-- `source_manifest.csv`: source URLs and verification notes.
-- `DATA_STATUS.md`: status definitions and interpretation rules.
+```bash
+python -m pip install -r requirements.txt
+python scripts/build_dataset.py
+```
 
-## Recommended Power BI model
-Load the CSVs and build relationships around Season, Match, Team, and Player dimensions. Intended facts include deliveries, batting innings, bowling innings, team innings, partnerships, and wickets. Use a composite match key such as `season & "-" & match_id` where source IDs may overlap.
+The pipeline downloads Cricsheet's IPL JSON archive for 2025 and the published community CSV for 2026, filters RCB matches, normalizes deliveries, and writes outputs to `data/generated/`.
 
-## Data integrity
-- Blank values mean unavailable/not supplied, not zero.
-- Do not combine official, secondary, parsed-open-data, and community data without retaining a source/status field.
-- Reconcile match totals, innings totals, wickets, extras, and player aggregates against scorecards before publishing.
-- Tracking metrics such as ball speed, wagon wheels, pitch maps, and fielding coordinates are unavailable in the listed sources; do not fabricate them.
+## Current implementation
 
-## Sources
-1. Cricsheet IPL downloads: https://cricsheet.org/downloads/ipl_json.zip
-2. Cricsheet licensing and data: https://cricsheet.org/
-3. IPL 2026 community dataset: https://github.com/heisenricher/IPL-2026-BALL-BY-BALL-DATA-/
-4. openIPL schema reference: https://github.com/sachin-dul/openIPL
-5. Official IPL player statistics: https://www.iplt20.com/players/3c2267a5-45fa-4fac-8a29-9b78947f5f6c/virat-kohli/stats
-6. Cricbuzz RCB statistics: https://www.cricbuzz.com/cricket-team/royal-challengers-bengaluru/59/stats
-7. AdvanceCricket RCB 2025 records: https://advancecricket.com/team/royal-challengers-bengaluru-ipl-2025/11140
+- `scripts/build_dataset.py`: ingestion and initial fact-table builder.
+- `requirements.txt`: Python dependencies.
+- `PROJECT_ROADMAP.md`: phased plan and remaining validation work.
+- `data/templates/`: CSV schemas for planned model tables.
+- `data/verified/`: source-attributed reference aggregates from earlier research; do not assume they reconcile to the newly generated ball-by-ball tables.
+- `powerbi/RCB_DAX_Measures.dax`: starter measures; adjust names to match the generated schema.
 
-Cricsheet data is distributed under ODC-By; retain attribution and follow the applicable license. Check the community dataset's license before redistribution.
+Generated outputs:
+- `FactDelivery_RCB.csv`
+- `DimMatch_2025.csv`
+- `FactBattingInnings_RCB.csv`
+- `FactBowlingInnings_RCB.csv`
+- `FactTeamInnings_RCB.csv`
+- `FactWicket_RCB.csv`
+- `DataQuality.csv`
+
+## Data trust and limitations
+
+- 2025 is parsed from Cricsheet structured JSON and should be reconciled against official scorecards before publication.
+- 2026 is from a community-maintained CSV. The source README documents its schema, but this project labels it `COMMUNITY_CSV_UNVERIFIED` until match-by-match checks are complete.
+- The current pipeline does not yet build partnerships or full player/team dimensions, and it does not handle every unusual dismissal or second-wicket edge case in the community file.
+- Ball speed, wagon wheels, pitch maps and fielding coordinates are not present in these sources; they are not fabricated.
+- Blank means unavailable, not zero. Retain `source_name` and `data_status` in analysis.
+
+## Sources and attribution
+
+1. Cricsheet downloads: https://cricsheet.org/downloads/
+2. Cricsheet JSON format: https://cricsheet.org/format/json/
+3. Cricsheet match data and licence: https://cricsheet.org/matches/
+4. 2026 community dataset and schema: https://github.com/heisenricher/IPL-2026-BALL-BY-BALL-DATA-/
+
+Cricsheet's match data is published under the Open Data Commons attribution licence; retain attribution and follow the licence terms. Check the community repository's licence before redistributing its data.
