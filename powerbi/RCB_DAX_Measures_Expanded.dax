@@ -1,0 +1,194 @@
+-- Expanded RCB IPL 2025-2026 Power BI measures
+-- Import CSVs using the model names in PowerBI_Model_Guide.md.
+-- These measures use the actual generated column names from the 24 Dec 2026 artifact.
+-- Create role-playing dimensions for player/team roles to avoid ambiguous relationships.
+
+-- TEAM / MATCH PERFORMANCE
+RCB Innings Runs =
+CALCULATE(
+    SUM(FactTeamInnings[total_runs]),
+    FactTeamInnings[batting_team] = "Royal Challengers Bengaluru"
+)
+
+RCB Innings Wickets Lost =
+CALCULATE(
+    SUM(FactTeamInnings[wickets]),
+    FactTeamInnings[batting_team] = "Royal Challengers Bengaluru"
+)
+
+RCB Innings Legal Balls =
+CALCULATE(
+    SUM(FactTeamInnings[legal_balls]),
+    FactTeamInnings[batting_team] = "Royal Challengers Bengaluru"
+)
+
+RCB Innings Run Rate =
+DIVIDE([RCB Innings Runs] * 6, [RCB Innings Legal Balls])
+
+RCB Matches =
+DISTINCTCOUNT(DimMatch_RCB[match_key])
+
+RCB Matches With Known Winner =
+CALCULATE(
+    DISTINCTCOUNT(DimMatch_RCB[match_key]),
+    FILTER(DimMatch_RCB, NOT ISBLANK(DimMatch_RCB[winner]) && LEN(TRIM(DimMatch_RCB[winner])) > 0)
+)
+
+RCB Wins =
+CALCULATE(
+    DISTINCTCOUNT(DimMatch_RCB[match_key]),
+    DimMatch_RCB[winner] = "Royal Challengers Bengaluru"
+)
+
+RCB Win Rate (Known Results) =
+DIVIDE([RCB Wins], [RCB Matches With Known Winner])
+
+-- BATTING
+RCB Batter Runs (Innings Fact) =
+SUM(FactBattingInnings[runs])
+
+RCB Balls Faced (Innings Fact) =
+SUM(FactBattingInnings[balls_faced])
+
+RCB Batting Average =
+DIVIDE(
+    [RCB Batter Runs (Innings Fact)],
+    CALCULATE(
+        COUNTROWS(FactBattingInnings),
+        FactBattingInnings[balls_faced] >= 0,
+        FactBattingInnings[runs] >= 0
+    )
+)
+
+RCB Batter Strike Rate (Aggregate) =
+DIVIDE([RCB Batter Runs (Innings Fact)] * 100, [RCB Balls Faced (Innings Fact)])
+
+RCB Fours =
+SUM(FactBattingInnings[fours])
+
+RCB Sixes =
+SUM(FactBattingInnings[sixes])
+
+RCB Boundary Runs (Batting Fact) =
+[RCB Fours] * 4 + [RCB Sixes] * 6
+
+-- BOWLING
+RCB Bowling Wickets =
+SUM(FactBowlingInnings[wickets])
+
+RCB Bowling Runs Conceded (Innings Fact) =
+SUM(FactBowlingInnings[runs_conceded])
+
+RCB Bowling Legal Balls =
+SUM(FactBowlingInnings[legal_balls])
+
+RCB Bowling Economy (Aggregate) =
+DIVIDE([RCB Bowling Runs Conceded (Innings Fact)] * 6, [RCB Bowling Legal Balls])
+
+RCB Bowling Average (Aggregate) =
+DIVIDE([RCB Bowling Runs Conceded (Innings Fact)], [RCB Bowling Wickets])
+
+RCB Bowling Strike Rate (Aggregate) =
+DIVIDE([RCB Bowling Legal Balls], [RCB Bowling Wickets])
+
+-- PHASES: FactDelivery phase labels are Powerplay, Middle, Death.
+RCB Phase Runs =
+CALCULATE(
+    SUM(FactDelivery[runs_total]),
+    FactDelivery[is_rcb_batting] = TRUE()
+)
+
+RCB Phase Legal Balls =
+CALCULATE(
+    COUNTROWS(FactDelivery),
+    FactDelivery[is_rcb_batting] = TRUE(),
+    FactDelivery[wide] = 0,
+    FactDelivery[noball] = 0
+)
+
+RCB Phase Run Rate =
+DIVIDE([RCB Phase Runs] * 6, [RCB Phase Legal Balls])
+
+RCB Phase Wickets =
+CALCULATE(
+    SUM(FactDelivery[wicket_flag]),
+    FactDelivery[is_rcb_batting] = TRUE()
+)
+
+-- DOT BALLS / BOUNDARIES
+RCB Legal Dot Balls Faced =
+CALCULATE(
+    COUNTROWS(FactDelivery),
+    FactDelivery[is_rcb_batting] = TRUE(),
+    FactDelivery[runs_total] = 0,
+    FactDelivery[wide] = 0,
+    FactDelivery[noball] = 0
+)
+
+RCB Legal Balls Faced =
+CALCULATE(
+    COUNTROWS(FactDelivery),
+    FactDelivery[is_rcb_batting] = TRUE(),
+    FactDelivery[wide] = 0,
+    FactDelivery[noball] = 0
+)
+
+RCB Dot Ball Percentage =
+DIVIDE([RCB Legal Dot Balls Faced], [RCB Legal Balls Faced])
+
+RCB Confirmed Fours =
+CALCULATE(
+    COUNTROWS(FactDelivery),
+    FactDelivery[is_rcb_batting] = TRUE(),
+    FactDelivery[runs_batter] = 4,
+    FactDelivery[non_boundary_available] = TRUE(),
+    FactDelivery[non_boundary] = FALSE()
+)
+
+RCB Confirmed Sixes =
+CALCULATE(
+    COUNTROWS(FactDelivery),
+    FactDelivery[is_rcb_batting] = TRUE(),
+    FactDelivery[runs_batter] = 6,
+    FactDelivery[non_boundary_available] = TRUE(),
+    FactDelivery[non_boundary] = FALSE()
+)
+
+RCB Boundary Coverage =
+DIVIDE(
+    CALCULATE(
+        COUNTROWS(FactDelivery),
+        FactDelivery[is_rcb_batting] = TRUE(),
+        FactDelivery[non_boundary_available] = TRUE()
+    ),
+    CALCULATE(COUNTROWS(FactDelivery), FactDelivery[is_rcb_batting] = TRUE())
+)
+
+-- PARTNERSHIPS
+RCB Partnership Runs =
+SUM(FactPartnership[runs])
+
+RCB Highest Partnership =
+MAX(FactPartnership[runs])
+
+RCB Partnership Count =
+COUNTROWS(FactPartnership)
+
+-- DATA QUALITY
+Validation Checks Passed =
+CALCULATE(COUNTROWS(ValidationChecks), ValidationChecks[status] = "PASS")
+
+Validation Checks Failed =
+CALCULATE(COUNTROWS(ValidationChecks), ValidationChecks[status] <> "PASS")
+
+Player Labels Pending Review =
+CALCULATE(
+    COUNTROWS(PlayerAliasReview),
+    PlayerAliasReview[mapping_status] = "UNMAPPED_REVIEW"
+)
+
+-- Caution: batting average above is a simple innings-row proxy, not a dismissal-based
+-- player average. For authoritative player average, derive dismissals from FactWicket
+-- with the correct player role dimension and exclude not-out innings.
+-- For bowling wicket counts, use FactBowlingInnings[wickets] or bowler_wicket,
+-- not total wicket_flag (which includes non-bowler dismissals).
