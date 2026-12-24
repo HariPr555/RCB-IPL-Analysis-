@@ -634,6 +634,38 @@ def main():
                 "availability_status": status, "notes": notes
             })
     pd.DataFrame(availability_rows).to_csv(OUT/"FieldAvailability.csv", index=False)
+
+    match_status = dim_match[["match_key","source_name","data_status"]].drop_duplicates()
+    scorecard_template = team.merge(match_status, on="match_key", how="left")
+    scorecard_template = scorecard_template.rename(columns={
+        "total_runs": "source_total_runs", "wickets": "source_wickets",
+        "legal_balls": "source_legal_balls", "run_rate": "source_run_rate"
+    })
+    scorecard_template["official_total_runs"] = ""
+    scorecard_template["official_wickets"] = ""
+    scorecard_template["official_scorecard_url"] = ""
+    scorecard_template["review_status"] = "PENDING_OFFICIAL_SCORECARD"
+    scorecard_template["review_notes"] = ""
+    scorecard_template.to_csv(OUT/"ScorecardReconciliation.csv", index=False)
+
+    bat_review = batting.rename(columns={
+        "batter": "player_name", "runs": "source_runs", "balls_faced": "source_balls"
+    }).copy()
+    bat_review["role"] = "BATTER"
+    bat_review["source_wickets"] = ""
+    bowl_review = bowling.rename(columns={
+        "bowler": "player_name", "runs_conceded": "source_runs",
+        "legal_balls": "source_balls", "wickets": "source_wickets"
+    }).copy()
+    bowl_review["role"] = "BOWLER"
+    player_review = pd.concat([bat_review, bowl_review], ignore_index=True, sort=False)
+    player_review = player_review.merge(match_status, on="match_key", how="left")
+    for col in ["official_runs","official_balls","official_wickets","official_scorecard_url"]:
+        player_review[col] = ""
+    player_review["review_status"] = "PENDING_OFFICIAL_SCORECARD"
+    player_review["review_notes"] = ""
+    player_review.to_csv(OUT/"PlayerScorecardReconciliation.csv", index=False)
+
     build_validation(d, team, partnerships, batting, bowling, wickets, players, teams, dim_match).to_csv(OUT/"ValidationChecks.csv", index=False)
     print("Build complete:", OUT)
     print("NOTE: 2026 remains community-sourced and not independently verified. Player IDs are deterministic from canonical names; only explicit mappings are merged, and unmapped labels remain in PlayerAliasReview.csv.")
