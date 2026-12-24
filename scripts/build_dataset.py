@@ -179,7 +179,7 @@ def build_aggregates(deliveries: pd.DataFrame):
     # Bowler runs exclude byes and leg-byes. Bowler wickets exclude run outs and other non-bowler dismissals.
     bowl = d[d.is_rcb_bowling].copy()
     bowl["legal_ball"] = ((bowl.wide == 0) & (bowl.noball == 0)).astype(int)
-    bowl["bowler_runs"] = bowl.runs_total - bowl.bye - bowl.legbye
+    bowl["bowler_runs"] = bowl.runs_total - bowl.bye - bowl.legbye - bowl.penalty
     valid_wickets = {"bowled","caught","caught and bowled","lbw","stumped","hit wicket"}
     bowl["bowler_wicket"] = bowl.wicket_type.astype(str).str.lower().str.split("|").apply(lambda kinds: sum(k in valid_wickets for k in kinds))
     bowling = bowl.groupby(["season","match_id","innings","bowler"], dropna=False).agg(
@@ -200,7 +200,21 @@ def build_aggregates(deliveries: pd.DataFrame):
     team = team.rename(columns={"legal_balls_calc":"legal_balls"})
     team["overs"] = (team.legal_balls//6).astype(int).astype(str)+"."+(team.legal_balls%6).astype(int).astype(str)
     team["run_rate"] = (6*team.total_runs/team.legal_balls.replace(0, pd.NA)).round(2)
-    wickets = d[d.wicket_flag > 0][["season","match_id","match_date","innings","over_number","ball_in_over","batter","dismissed_player","wicket_type","fielder","source_name","data_status"]].copy()
+    wicket_rows = []
+    for row in d[d.wicket_flag > 0].itertuples(index=False):
+        dismissed = [name for name in str(row.dismissed_player or "").split("|") if name]
+        kinds = [kind for kind in str(row.wicket_type or "").split("|") if kind]
+        event_count = max(int(row.wicket_flag or 0), len(dismissed), len(kinds), 1)
+        for event_no in range(event_count):
+            wicket_rows.append({
+                "season": row.season, "match_id": row.match_id, "match_date": row.match_date,
+                "innings": row.innings, "over_number": row.over_number, "ball_in_over": row.ball_in_over,
+                "delivery_number": row.delivery_number, "wicket_number_on_delivery": event_no + 1,
+                "batter": row.batter, "dismissed_player": dismissed[event_no] if event_no < len(dismissed) else "",
+                "wicket_type": kinds[event_no] if event_no < len(kinds) else "",
+                "fielder": row.fielder, "source_name": row.source_name, "data_status": row.data_status
+            })
+    wickets = pd.DataFrame(wicket_rows)
     return batting, bowling, team, wickets
 
 def build_validation(deliveries: pd.DataFrame, team_innings: pd.DataFrame, partnerships: pd.DataFrame):
