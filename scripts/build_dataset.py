@@ -571,7 +571,7 @@ def main():
 
     build_validation(d, team, partnerships, batting, bowling, wickets, players, teams, dim_match).to_csv(OUT/"ValidationChecks.csv", index=False)
     print("Build complete:", OUT)
-    print("NOTE: 2025-2026 use Cricsheet primary open data; independent official scorecard reconciliation is still pending. Player IDs are deterministic from canonical names; only explicit mappings are merged, and unmapped labels remain in PlayerAliasReview.csv.")
+    print("NOTE: Both seasons use Cricsheet primary open data. The 2026 Final has partial official scorecard reconciliation recorded in data/verified/official_scorecard_validation.csv; all other scorecard checks remain pending. Player IDs are deterministic from canonical names; only explicit mappings are merged, and unmapped labels remain in PlayerAliasReview.csv.")
 
 if __name__ == "__main__":
     main()
