@@ -1,0 +1,6 @@
+source_name,season_coverage,data_type,url,coverage_claim,verification_note
+Cricsheet IPL JSON,2025,Primary open ball-by-ball archive,https://cricsheet.org/downloads/ipl_json.zip,Full IPL archive expected; filter RCB matches,Primary structured source; validate scorecards
+IPL 2026 GitHub CSV,2026,Community ball-by-ball CSV,https://raw.githubusercontent.com/heisenricher/IPL-2026-BALL-BY-BALL-DATA-/main/ipl_2026_ball_by_ball.csv,Repository claims season coverage,Community source; validate schema and totals
+Official IPLT20 Kohli stats,2025-2026,Official player season stats,https://www.iplt20.com/players/3c2267a5-45fa-4fac-8a29-9b78947f5f6c/virat-kohli/stats,Virat Kohli season aggregates,Official source-reported figures
+Cricbuzz RCB stats,2026,Team/player stats,https://www.cricbuzz.com/cricket-team/royal-challengers-bengaluru/59/stats,Selected RCB player aggregates,Secondary source; reconcile
+AdvanceCricket RCB records,2025,Team aggregate/phase stats,https://advancecricket.com/team/royal-challengers-bengaluru-ipl-2025/11140,Team aggregates,Secondary derived stats; reconcile
