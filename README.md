@@ -9,46 +9,48 @@ python -m pip install -r requirements.txt
 python scripts/build_dataset.py
 ```
 
-The pipeline downloads Cricsheet IPL JSON for 2025 and a community-maintained CSV for 2026, filters RCB matches, normalizes deliveries, and writes outputs to `data/generated/`. Cricsheet downloads are checked for valid ZIP bytes and retried with browser-like request headers; if an anti-bot page is returned, the build fails with a diagnostic rather than trying to parse HTML as ZIP data.
+The pipeline downloads Cricsheet IPL JSON for 2025 and a community-maintained CSV for 2026, filters RCB matches, normalizes deliveries, and writes outputs to `data/generated/`. Cricsheet downloads are checked for valid ZIP bytes and retried with browser-like request headers; an anti-bot response fails with a diagnostic rather than being parsed as ZIP data.
+
+## Latest successful build
+
+GitHub Actions run [51595630749](https://github.com/HariPr555/RCB-IPL-Analysis-/actions/runs/51595630749) completed successfully. The generated artifact contains:
+
+- 7,208 delivery rows across 31 RCB matches: 3,450 deliveries / 15 matches in 2025 and 3,758 deliveries / 16 matches in 2026.
+- 221 batting innings player records, 178 bowling innings player records, 62 team innings, 367 wicket events and 191 RCB partnership stands.
+- 193 canonical player dimension rows from 200 distinct source labels; 17 explicit alias mappings and 183 labels retained for review.
+- 10 team dimension rows, 31 match rows and 31 date rows.
+- 45 automated validation rows, all PASS. These include batting/bowling aggregate reconciliation, partnership totals, wicket-event counts, foreign-key completeness and dimension-key uniqueness.
+- Partnership runs match all 31 RCB batting innings (15/15 in 2025 and 16/16 in 2026); no partnership continuity warnings.
+- 2026 source cumulative scores reconcile for 32/32 innings. This is internal consistency against the same community file, not independent official scorecard verification.
+- Official scorecard review templates contain 62 innings rows and 399 player batting/bowling rows, all marked `PENDING_OFFICIAL_SCORECARD`.
 
 ## Generated tables
 
 - `FactDelivery_RCB.csv` — delivery grain, actual-delivery label, player/team IDs, phase, RCB batting/bowling flags and source status.
-- `FactBattingInnings_RCB.csv` — RCB batter aggregates by innings, including stable player IDs.
-- `FactBowlingInnings_RCB.csv` — RCB bowling aggregates by innings, including stable player IDs.
-- `FactTeamInnings_RCB.csv` — innings totals, wickets, legal balls and run rate for both sides in RCB matches.
+- `FactBattingInnings_RCB.csv` / `FactBowlingInnings_RCB.csv` — player aggregates by innings with player and team keys.
+- `FactTeamInnings_RCB.csv` — innings totals, wickets, legal balls and run rate.
 - `FactWicket_RCB.csv` — one row per dismissal event, including multiple dismissals on one delivery.
 - `FactPartnership_RCB.csv` — derived RCB batting stands, player IDs, continuity and innings-run reconciliation.
-- `DimPlayer.csv` — canonical player names, deterministic IDs, source labels and observed roles.
-- `PlayerAliasReview.csv` — explicit mapped aliases and all source labels still requiring review.
-- `ScorecardReconciliation.csv` and `PlayerScorecardReconciliation.csv` — source figures prefilled for independent official-scorecard review.
-- `DimDate.csv` — shared calendar dimension.
-- `DimMatch_RCB.csv` — conformed season-qualified match dimension.
-- `DimTeam.csv` — team names and deterministic IDs.
-- `DimMatch_RCB.csv` — conformed match dimension with season-qualified match key and date key.
-- `DimDate.csv` — calendar dimension.
-- `DataQuality.csv`, `ValidationChecks.csv` and `FieldAvailability.csv` — source status, automated checks and field-level coverage (coverage denominators are labelled by record grain).
+- `DimPlayer.csv`, `DimTeam.csv`, `DimMatch_RCB.csv`, `DimDate.csv` — conformed dimensions with deterministic IDs and season-qualified match keys.
+- `PlayerAliasReview.csv` — explicit mapped aliases and source labels still requiring review.
+- `ScorecardReconciliation.csv` / `PlayerScorecardReconciliation.csv` — prefilled source figures and blank official-scorecard fields for manual validation.
+- `DataQuality.csv`, `ValidationChecks.csv`, `FieldAvailability.csv` — provenance, internal checks and field-level coverage with explicit record grain.
 
-Player alias overrides are maintained in `data/mappings/player_aliases.csv`. Only explicit entries are merged. Other labels remain separate and appear as `UNMAPPED_REVIEW`; do not merge names based only on initials or similarity. Player and team IDs are deterministic hashes of canonical labels, so they remain stable as new names are added.
+Player alias overrides are maintained in `data/mappings/player_aliases.csv`. Only explicit entries are merged. Other labels remain separate and appear as `UNMAPPED_REVIEW`; do not merge names based only on initials or similarity. Player and team IDs are deterministic hashes of canonical labels.
 
-## Power BI model
+## Power BI
 
-Recommended one-to-many relationships:
-- `DimMatch_RCB[match_key]` → each fact table's `match_key`.
-- `DimDate[date_key]` → `DimMatch_RCB[date_key]`.
-- `DimPlayer[player_id]` → batting, bowling, and partnership player ID columns. Use role-playing copies of DimPlayer for simultaneous batter/bowler slicers on FactDelivery.
-- `DimTeam[team_id]` → batting and bowling team ID columns. Use role-playing copies for separate team slicers.
-
-Keep `FactDelivery_RCB` at delivery grain; do not directly join fact tables to one another because that can multiply rows. Preserve `source_name` and `data_status` in report-level QA views.
+Import the generated CSVs and follow `powerbi/PowerBI_Model_Guide.md` for star-schema relationships, role-playing dimensions, report pages and validation. Use `powerbi/RCB_DAX_Measures.dax` for starter measures. Do not connect fact tables directly; connect facts through dimensions.
 
 ## Data trust and limitations
 
-- 2025 is `PRIMARY_OPEN_DATA_PARSED` from Cricsheet structured JSON; reconcile against official scorecards before publication.
-- 2026 is `COMMUNITY_CSV_UNVERIFIED`. Its source cumulative score fields matched project-derived runs and wickets in the prior inspected artifact, but that is internal reconciliation against the same community file, not independent official verification.
-- Partnership runs matched RCB innings totals and continuity checks passed in the prior inspected artifact. Re-run these checks after every pipeline change; individual stands still need independent scorecard validation.
+- 2025 is `PRIMARY_OPEN_DATA_PARSED` from Cricsheet structured JSON; it is not yet independently official-scorecard verified.
+- 2026 is `COMMUNITY_CSV_UNVERIFIED`. Internal cumulative-score and player-aggregate checks pass, but independent official scorecard verification remains outstanding.
+- The latest availability register shows 2025 non-boundary flags for 100% of delivery rows; the 2026 community source has 0% coverage for this field. Boundary metrics exclude records where the flag is unavailable.
+- The 2025 source has match winner metadata for all 15 RCB matches and fielder names for 135 of 176 wicket events. The 2026 source currently has no match winner or fielder-name fields.
+- Ball speed, wagon wheels, pitch maps and fielding coordinates are absent from the selected sources and are not fabricated.
 - Batting balls faced exclude wides and include no-balls. Bowler runs exclude byes, leg-byes and penalty runs. Bowler wickets exclude run-outs and other non-bowler dismissals.
-- The Cricsheet source provides an `actual_delivery` label and a `non_boundary` flag; the 2026 community CSV currently lacks the non-boundary flag, so 2026 boundary metrics are explicitly unavailable. Ball speed, wagon wheels, pitch maps and fielding coordinates are absent from the current sources and are not fabricated.
-- Blank means unavailable, not zero. Do not treat a missing field as a zero.
+- Blank means unavailable, not zero. Preserve `source_name` and `data_status` in every report.
 
 ## Sources and attribution
 
@@ -57,4 +59,4 @@ Keep `FactDelivery_RCB` at delivery grain; do not directly join fact tables to o
 3. Cricsheet match data and licence: https://cricsheet.org/matches/
 4. 2026 community dataset: https://github.com/heisenricher/IPL-2026-BALL-BY-BALL-DATA-/
 
-Cricsheet data requires attribution under its published licence. Check the community repository's licence before redistributing its data.
+Cricsheet data requires attribution under its published licence. Check the community repository's licence before redistributing its data. See `source_manifest.csv` for ingestion and verification status of all listed sources.
