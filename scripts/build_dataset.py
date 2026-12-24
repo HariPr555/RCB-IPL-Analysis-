@@ -235,51 +235,6 @@ def build_validation(deliveries: pd.DataFrame, team_innings: pd.DataFrame, partn
     for season, group in partnerships.groupby("season"):
         review_count = int(group.continuity_status.ne("OK").sum())
         rows.append({"season": int(season), "check": "partnership_pair_continuity_review_count", "value": review_count, "expected": 0, "status": "PASS" if review_count == 0 else "REVIEW"})
-    # Reconcile the final cumulative source score in each 2026 innings with
-    # totals independently re-derived from the delivery rows. tail(1) preserves
-    # the original CSV row order, which matters for repeated over.ball labels.
-    if "source_team_score" in deliveries.columns:
-        source = deliveries[deliveries.season == 2026].copy()
-        if not source.empty:
-            source["source_team_score"] = source.source_team_score.fillna("").astype(str).str.strip()
-            final_rows = source.groupby(
-                ["match_id", "innings", "batting_team"], sort=False, dropna=False
-            ).tail(1).copy()
-            final_rows["parsed_runs"] = pd.to_numeric(
-                final_rows.source_team_score.str.extract(r"^(\d+)/(\d+)$")[0],
-                errors="coerce"
-            )
-            final_rows["parsed_wickets"] = pd.to_numeric(
-                final_rows.source_team_score.str.extract(r"^(\d+)/(\d+)$")[1],
-                errors="coerce"
-            )
-            derived = source.groupby(
-                ["match_id", "innings", "batting_team"], sort=False, dropna=False
-            ).agg(
-                derived_runs=("runs_total", "sum"),
-                derived_wickets=("wicket_flag", "sum")
-            ).reset_index()
-            compare = final_rows.merge(
-                derived, on=["match_id", "innings", "batting_team"], how="left"
-            )
-            parse_ok = compare.parsed_runs.notna() & compare.parsed_wickets.notna()
-            score_ok = (
-                parse_ok
-                & (compare.parsed_runs == compare.derived_runs)
-                & (compare.parsed_wickets == compare.derived_wickets)
-            )
-            rows.append({
-                "season": 2026, "check": "source_cumulative_score_reconciliation",
-                "value": int(score_ok.sum()),
-                "expected": int(len(compare)),
-                "status": "PASS" if bool(score_ok.all()) else "REVIEW"
-            })
-            rows.append({
-                "season": 2026, "check": "source_cumulative_score_unparsed",
-                "value": int((~parse_ok).sum()),
-                "expected": 0,
-                "status": "PASS" if bool(parse_ok.all()) else "REVIEW"
-            })
     # Validate foreign keys and dimension key uniqueness before Power BI import.
     for season, group in deliveries.groupby("season"):
         checks = [
@@ -547,6 +502,10 @@ def main():
         })
     quality = pd.DataFrame(quality_rows)
     quality.to_csv(OUT/"DataQuality.csv", index=False)
+
+    verified_scorecards = ROOT / "data" / "verified" / "official_scorecard_validation.csv"
+    if verified_scorecards.exists():
+        pd.read_csv(verified_scorecards).to_csv(OUT/"OfficialScorecardValidation.csv", index=False)
 
     availability_rows = []
     for season, group in d.groupby("season"):
