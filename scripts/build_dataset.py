@@ -91,6 +91,7 @@ def parse_cricsheet(blob: bytes):
                     for ball_idx, delivery in enumerate(over.get("deliveries", []), start=1):
                         sequence += 1
                         runs = delivery.get("runs", {})
+                        actual_delivery_source_available = "actual_delivery" in delivery
                         actual_delivery = str(delivery.get("actual_delivery", f"{over_no}.{ball_idx}"))
                         actual_ball_match = re.search(r"\.(\d+)$", actual_delivery)
                         actual_ball = int(actual_ball_match.group(1)) if actual_ball_match else ball_idx
@@ -104,7 +105,7 @@ def parse_cricsheet(blob: bytes):
                             "season": 2025, "match_id": match_id, "match_date": str(dates[0]) if dates else "",
                             "venue": info.get("venue", ""), "innings": innings_no,
                             "batting_team": batting, "bowling_team": bowling, "over_number": over_no,
-                            "ball_in_over": actual_ball, "actual_delivery": actual_delivery, "delivery_number": sequence,
+                            "ball_in_over": actual_ball, "actual_delivery": actual_delivery, "actual_delivery_source_available": actual_delivery_source_available, "delivery_number": sequence,
                             "batter": delivery.get("batter", ""), "non_striker": delivery.get("non_striker", ""),
                             "bowler": delivery.get("bowler", ""), "runs_batter": int(runs.get("batter", 0)),
                             "non_boundary": bool(runs.get("non_boundary", False)), "non_boundary_available": True,
@@ -137,6 +138,7 @@ def parse_2026_csv(blob: bytes):
         "over_number": pd.to_numeric(ball_parts["over"], errors="coerce"),
         "ball_in_over": pd.to_numeric(ball_parts["ball"], errors="coerce"),
         "actual_delivery": df["ball"].fillna("").astype(str),
+        "actual_delivery_source_available": True,
         "delivery_number": df.groupby(["match_id", "innings"]).cumcount()+1,
         "batter": df["striker"].fillna(""), "non_striker": df["non_striker"].fillna(""),
         "bowler": df["bowler"].fillna(""),
@@ -571,6 +573,33 @@ def main():
          "notes":"Schema and cumulative innings scores reconciled internally; independent official scorecard verification remains outstanding."}
     ])
     quality.to_csv(OUT/"DataQuality.csv", index=False)
+
+    availability_rows = []
+    for season, group in d.groupby("season"):
+        match_group = dim_match[dim_match.season == season]
+        total = len(group)
+        specs = [
+            ("actual_delivery_label", int(group.actual_delivery_source_available.sum()), "Source delivery label; row sequence remains separately available."),
+            ("non_boundary_flag", int(group.non_boundary_available.sum()), "2026 source does not currently expose this field; boundary analysis must exclude unavailable records."),
+            ("fielder_name", int(group.fielder.fillna("").astype(str).str.strip().ne("").sum()), "Sparse event-level field; populated only where a fielder is identified."),
+            ("cumulative_team_score", int(group.source_team_score.fillna("").astype(str).str.strip().ne("").sum()), "Source cumulative innings score string."),
+            ("match_winner", int(match_group.winner.fillna("").astype(str).str.strip().ne("").sum()), "Match result metadata from the source."),
+            ("ball_speed", 0, "Not present in the selected ball-by-ball sources."),
+            ("wagon_wheel", 0, "Not present in the selected ball-by-ball sources."),
+            ("pitch_map", 0, "Not present in the selected ball-by-ball sources."),
+            ("fielding_coordinates", 0, "Not present in the selected ball-by-ball sources.")
+        ]
+        for field_name, available, notes in specs:
+            if field_name == "fielder_name":
+                status = "PARTIAL_EVENT_FIELD" if available else "UNAVAILABLE"
+            else:
+                status = "AVAILABLE" if available == total else ("UNAVAILABLE" if available == 0 else "PARTIAL")
+            availability_rows.append({
+                "season": int(season), "field_name": field_name, "records_total": total,
+                "records_available": available, "coverage_pct": round(100 * available / total, 2) if total else 0,
+                "availability_status": status, "notes": notes
+            })
+    pd.DataFrame(availability_rows).to_csv(OUT/"FieldAvailability.csv", index=False)
     build_validation(d, team, partnerships, batting, bowling, wickets).to_csv(OUT/"ValidationChecks.csv", index=False)
     print("Build complete:", OUT)
     print("NOTE: 2026 remains community-sourced and not independently verified. Player IDs are deterministic from canonical names; only explicit mappings are merged, and unmapped labels remain in PlayerAliasReview.csv.")
