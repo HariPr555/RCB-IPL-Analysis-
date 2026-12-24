@@ -577,26 +577,30 @@ def main():
     availability_rows = []
     for season, group in d.groupby("season"):
         match_group = dim_match[dim_match.season == season]
-        total = len(group)
+        wicket_group = wickets[wickets.season == season]
+        delivery_total = len(group)
         specs = [
-            ("actual_delivery_label", int(group.actual_delivery_source_available.sum()), "Source delivery label; row sequence remains separately available."),
-            ("non_boundary_flag", int(group.non_boundary_available.sum()), "2026 source does not currently expose this field; boundary analysis must exclude unavailable records."),
-            ("fielder_name", int(group.fielder.fillna("").astype(str).str.strip().ne("").sum()), "Sparse event-level field; populated only where a fielder is identified."),
-            ("cumulative_team_score", int(group.source_team_score.fillna("").astype(str).str.strip().ne("").sum()), "Source cumulative innings score string."),
-            ("match_winner", int(match_group.winner.fillna("").astype(str).str.strip().ne("").sum()), "Match result metadata from the source."),
-            ("ball_speed", 0, "Not present in the selected ball-by-ball sources."),
-            ("wagon_wheel", 0, "Not present in the selected ball-by-ball sources."),
-            ("pitch_map", 0, "Not present in the selected ball-by-ball sources."),
-            ("fielding_coordinates", 0, "Not present in the selected ball-by-ball sources.")
+            ("actual_delivery_label", int(group.actual_delivery_source_available.sum()), delivery_total, "delivery", "Source delivery label; delivery_number preserves unique row sequence."),
+            ("non_boundary_flag", int(group.non_boundary_available.sum()), delivery_total, "delivery", "Unavailable in the 2026 community source; boundary metrics exclude those rows."),
+            ("fielder_name", int(group.fielder.fillna("").astype(str).str.strip().ne("").sum()), len(wicket_group), "wicket_event", "Sparse event-level field; populated where a fielder is identified."),
+            ("cumulative_team_score", int(group.source_team_score.fillna("").astype(str).str.strip().ne("").sum()), delivery_total, "delivery", "Source cumulative innings score string."),
+            ("match_winner", int(match_group.winner.fillna("").astype(str).str.strip().ne("").sum()), len(match_group), "match", "Match result metadata from the source."),
+            ("ball_speed", 0, 1, "source_capability", "Not present in the selected ball-by-ball sources."),
+            ("wagon_wheel", 0, 1, "source_capability", "Not present in the selected ball-by-ball sources."),
+            ("pitch_map", 0, 1, "source_capability", "Not present in the selected ball-by-ball sources."),
+            ("fielding_coordinates", 0, 1, "source_capability", "Not present in the selected ball-by-ball sources.")
         ]
-        for field_name, available, notes in specs:
-            if field_name == "fielder_name":
-                status = "PARTIAL_EVENT_FIELD" if available else "UNAVAILABLE"
+        for field_name, available, denominator, grain, notes in specs:
+            if available == 0:
+                status = "UNAVAILABLE"
+            elif available == denominator:
+                status = "AVAILABLE"
             else:
-                status = "AVAILABLE" if available == total else ("UNAVAILABLE" if available == 0 else "PARTIAL")
+                status = "PARTIAL_EVENT_FIELD" if grain == "wicket_event" else "PARTIAL"
             availability_rows.append({
-                "season": int(season), "field_name": field_name, "records_total": total,
-                "records_available": available, "coverage_pct": round(100 * available / total, 2) if total else 0,
+                "season": int(season), "field_name": field_name, "record_grain": grain,
+                "records_total": int(denominator), "records_available": available,
+                "coverage_pct": round(100 * available / denominator, 2) if denominator else 0,
                 "availability_status": status, "notes": notes
             })
     pd.DataFrame(availability_rows).to_csv(OUT/"FieldAvailability.csv", index=False)
