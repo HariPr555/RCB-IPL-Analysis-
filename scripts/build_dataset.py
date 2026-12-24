@@ -217,7 +217,7 @@ def build_aggregates(deliveries: pd.DataFrame):
     wickets = pd.DataFrame(wicket_rows)
     return batting, bowling, team, wickets
 
-def build_validation(deliveries: pd.DataFrame, team_innings: pd.DataFrame, partnerships: pd.DataFrame):
+def build_validation(deliveries: pd.DataFrame, team_innings: pd.DataFrame, partnerships: pd.DataFrame, batting: pd.DataFrame, bowling: pd.DataFrame, wickets: pd.DataFrame):
     """Structural checks only; these do not constitute official scorecard verification."""
     rows = []
     for season, group in deliveries.groupby("season"):
@@ -233,6 +233,27 @@ def build_validation(deliveries: pd.DataFrame, team_innings: pd.DataFrame, partn
         rows.append({"season": int(season), "check": "innings_totals_derived",
                      "value": int(len(group)), "expected": "delivery-row aggregation",
                      "status": "PASS" if group.total_runs.notna().all() else "REVIEW"})
+
+    # Reconcile derived player aggregates back to the underlying delivery rows.
+    for season, group in deliveries.groupby("season"):
+        rcb_bat = group[group.is_rcb_batting]
+        rcb_bowl = group[group.is_rcb_bowling]
+        bat_group = batting[batting.season == season]
+        bowl_group = bowling[bowling.season == season]
+        wicket_group = wickets[wickets.season == season]
+        comparisons = [
+            ("batting_runs_reconciliation", int(bat_group.runs.sum()), int(rcb_bat.runs_batter.sum())),
+            ("batting_balls_faced_reconciliation", int(bat_group.balls_faced.sum()), int((rcb_bat.wide == 0).sum())),
+            ("bowling_runs_conceded_reconciliation", int(bowl_group.runs_conceded.sum()), int((rcb_bowl.runs_total - rcb_bowl.bye - rcb_bowl.legbye - rcb_bowl.penalty).sum())),
+            ("bowling_legal_balls_reconciliation", int(bowl_group.legal_balls.sum()), int(((rcb_bowl.wide == 0) & (rcb_bowl.noball == 0)).sum())),
+            ("bowler_wickets_reconciliation", int(bowl_group.wickets.sum()), int(rcb_bowl.bowler_wicket.sum())),
+            ("wicket_event_rows_reconciliation", int(len(wicket_group)), int(group.wicket_flag.sum()))
+        ]
+        for check_name, actual, expected in comparisons:
+            rows.append({
+                "season": int(season), "check": check_name, "value": actual,
+                "expected": expected, "status": "PASS" if actual == expected else "REVIEW"
+            })
 
     # Reconcile RCB partnership totals to RCB team-innings totals.
     rcb_innings = team_innings[team_innings.batting_team.map(is_rcb)].copy()
@@ -540,7 +561,7 @@ def main():
          "notes":"Schema and cumulative innings scores reconciled internally; independent official scorecard verification remains outstanding."}
     ])
     quality.to_csv(OUT/"DataQuality.csv", index=False)
-    build_validation(d, team, partnerships).to_csv(OUT/"ValidationChecks.csv", index=False)
+    build_validation(d, team, partnerships, batting, bowling, wickets).to_csv(OUT/"ValidationChecks.csv", index=False)
     print("Build complete:", OUT)
     print("NOTE: 2026 remains community-sourced and not independently verified. Player IDs are deterministic from canonical names; only explicit mappings are merged, and unmapped labels remain in PlayerAliasReview.csv.")
 
