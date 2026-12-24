@@ -508,6 +508,11 @@ def main():
     if verified_scorecards.exists():
         pd.read_csv(verified_scorecards).to_csv(OUT/"OfficialScorecardValidation.csv", index=False)
 
+    # Bowling comparisons use a separate ledger with explicit runs-conceded fields.
+    verified_bowling = ROOT / "data" / "verified" / "official_bowling_scorecard_validation.csv"
+    if verified_bowling.exists():
+        pd.read_csv(verified_bowling).to_csv(OUT/"OfficialBowlingScorecardValidation.csv", index=False)
+
     availability_rows = []
     for season, group in d.groupby("season"):
         match_group = dim_match[dim_match.season == season]
@@ -572,7 +577,12 @@ def main():
 
     build_validation(d, team, partnerships, batting, bowling, wickets, players, teams, dim_match).to_csv(OUT/"ValidationChecks.csv", index=False)
     print("Build complete:", OUT)
-    print("NOTE: Both seasons use Cricsheet primary open data. The 2026 Final has partial official scorecard reconciliation recorded in data/verified/official_scorecard_validation.csv; all other scorecard checks remain pending. Player IDs are deterministic from canonical names; only explicit mappings are merged, and unmapped labels remain in PlayerAliasReview.csv.")
+    scorecard_file = ROOT / "data" / "verified" / "official_scorecard_validation.csv"
+    bowling_scorecard_file = ROOT / "data" / "verified" / "official_bowling_scorecard_validation.csv"
+    scorecard_rows = len(pd.read_csv(scorecard_file)) if scorecard_file.exists() else 0
+    bowling_rows = len(pd.read_csv(bowling_scorecard_file)) if bowling_scorecard_file.exists() else 0
+    print(f"Official scorecard validation rows: {scorecard_rows}; bowling comparison rows: {bowling_rows}.")
+    print("NOTE: Both seasons use Cricsheet primary open data. Partial official reconciliation applies only to fields explicitly recorded in the validation ledgers; it is not full-match verification. Player IDs are deterministic from canonical names; only explicit mappings are merged, and unmapped labels remain in PlayerAliasReview.csv.")
 
 if __name__ == "__main__":
     main()
