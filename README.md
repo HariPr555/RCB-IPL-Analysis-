@@ -13,7 +13,7 @@ The pipeline downloads the Cricsheet IPL JSON archive for both 2025 and 2026, fi
 
 ## Latest successful build
 
-The current Cricsheet-only rebuild is successful on [GitHub Actions run 51598528463](https://github.com/HariPr555/RCB-IPL-Analysis-/actions/runs/51598528463). The artifact SHA-256 is `d996e6cf788bb3869372ecc0c43e46ab825002eb30609ca44c2b0f3543748d65`. It replaces the previous 2026 community CSV ingestion with Cricsheet JSON for both seasons.
+The current Cricsheet-only rebuild (20 CSV files) is successful on [GitHub Actions run 51601985320](https://github.com/HariPr555/RCB-IPL-Analysis-/actions/runs/51598528463). The artifact SHA-256 is `d92b32c2084077ac273755cac5e14d9aa049dfcc3e51dc25476d3ab58867b013`. It replaces the previous 2026 community CSV ingestion with Cricsheet JSON for both seasons.
 
 - 7,217 delivery rows across 31 RCB matches: 3,450 deliveries / 15 matches in 2025 and 3,767 deliveries / 16 matches in 2026.
 - 221 batting-innings player rows, 178 bowling-innings player rows, 62 team innings, 367 wicket events and 191 RCB partnership stands.
@@ -38,6 +38,7 @@ The current Cricsheet-only rebuild is successful on [GitHub Actions run 51598528
 - `PlayerAliasReview.csv` — explicit mapped aliases and source labels still requiring review.
 - `ScorecardReconciliation.csv` / `PlayerScorecardReconciliation.csv` — prefilled source figures and blank official-scorecard fields for manual validation.
 - `DataQuality.csv`, `ValidationChecks.csv`, `FieldAvailability.csv` — provenance, internal checks and field-level coverage with explicit record grain.
+- `OfficialScorecardValidation.csv` (18 rows) and `OfficialBowlingScorecardValidation.csv` (5 rows) — manually reconciled official scorecard evidence for the explicitly compared fields.
 
 Player alias overrides are maintained in `data/mappings/player_aliases.csv`. Only explicit entries are merged. Other labels remain separate and appear as `UNMAPPED_REVIEW`; do not merge names based only on initials or similarity. Player and team IDs are deterministic hashes of canonical labels.
 
