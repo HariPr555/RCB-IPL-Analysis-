@@ -42,6 +42,9 @@ GitHub Actions run [51596250234](https://github.com/HariPr555/RCB-IPL-Analysis-/
 
 Player alias overrides are maintained in `data/mappings/player_aliases.csv`. Only explicit entries are merged. Other labels remain separate and appear as `UNMAPPED_REVIEW`; do not merge names based only on initials or similarity. Player and team IDs are deterministic hashes of canonical labels.
 
+
+**Critical 2026 validation finding:** the official IPLT20 final scorecard (31 May 2026) confirms GT 155/8 and RCB 161/5, matching the community file's innings totals, but the RCB batting player figures do not match: for example, official Virat Kohli 75 off 42 versus community-source 6 off 9; official innings length 18.0 overs versus source-derived 17.2. This proves team-total reconciliation alone is insufficient. The final is marked `RECONCILIATION_FAILED` in the reference register, with row-level differences in `data/verified/official_scorecard_discrepancies.csv`. Treat 2026 player batting aggregates and over-based rates as untrusted until the source is corrected or independently rebuilt.
+
 ## Power BI
 
 Import the generated CSVs and follow `powerbi/PowerBI_Model_Guide.md` for star-schema relationships, role-playing dimensions, report pages and validation. Use `powerbi/RCB_DAX_Measures.dax` for starter measures. Do not connect fact tables directly; connect facts through dimensions.
