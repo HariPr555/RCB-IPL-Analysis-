@@ -6,8 +6,12 @@
 - [x] Normalize deliveries and derive batting, bowling, team-innings and wicket facts.
 - [x] Emit a source-level data-quality summary.
 - [ ] Reconcile every 2025 and 2026 RCB match against official scorecards before treating aggregates as verified.
+- [x] Add structural validation output for duplicate delivery keys, negative runs and missing match IDs (not official-scorecard validation).
+- [x] Add a separate 2026 community match dimension and capture optional second-wicket fields.
 
 ## Phase 2 — Validation (next)
+
+The pipeline now emits `ValidationChecks.csv` and `DimMatch_2026_community.csv`. A GitHub Actions workflow can build the dataset and publish the generated files as a downloadable workflow artifact. A successful build does not upgrade 2026 community data to verified status.
 1. Compare match count, innings totals, wickets and result against official scorecards.
 2. Validate extras and legal-ball calculations; review retired hurt, timed out, obstructing the field and unusual dismissal cases.
 3. Check player spellings and map aliases to stable player IDs.
