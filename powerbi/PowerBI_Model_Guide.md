@@ -76,7 +76,7 @@ For multiple player/team roles, duplicate the dimension in Power Query (for exam
 - Boundary metrics must filter to `non_boundary_available = TRUE` and `non_boundary = FALSE`. Recalculate this coverage for both seasons from Cricsheet's JSON fields; do not carry forward the old community-source coverage assumptions. Cricsheet's `actual_delivery` label is retained separately from the unique delivery row sequence.
 - Match win percentage must use only matches with a known winner. Both seasons now use Cricsheet match metadata; still display only results that are populated in the source.
 - Use `FieldAvailability` to explain unavailable fields; check its `record_grain` before interpreting coverage percentages. Never interpret missing as zero.
-- Keep source and data status visible; both seasons currently use Cricsheet, while the old 2026 community file is quarantined.
+- Keep source and data status visible; both seasons currently use Cricsheet, while the old 2026 community file is quarantined. Only the 2026 Final currently has partial scorecard reconciliation.
 
 ## 5. Official scorecard reconciliation workflow
 
