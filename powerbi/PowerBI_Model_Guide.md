@@ -2,7 +2,7 @@
 
 ## 1. Import and rename tables
 
-Import these generated CSVs from the same `data/generated` folder and use the model names below:
+Import these generated CSVs from the same `data/generated` folder and use the model names below. The official validation ledgers are copied into the artifact from `data/verified` by the build script:
 
 | CSV | Model table |
 |---|---|
@@ -23,7 +23,7 @@ Import these generated CSVs from the same `data/generated` folder and use the mo
 | ScorecardReconciliation.csv | ScorecardReconciliation |
 | PlayerScorecardReconciliation.csv | PlayerScorecardReconciliation |
 | OfficialScorecardValidation.csv | OfficialScorecardValidation |
-| official_bowling_scorecard_validation.csv | OfficialBowlingScorecardValidation (manual evidence ledger) |
+| OfficialBowlingScorecardValidation.csv | OfficialBowlingScorecardValidation |
 
 ## 2. Relationships
 
