@@ -582,7 +582,7 @@ def main():
         specs = [
             ("actual_delivery_label", int(group.actual_delivery_source_available.sum()), delivery_total, "delivery", "Source delivery label; delivery_number preserves unique row sequence."),
             ("non_boundary_flag", int(group.non_boundary_available.sum()), delivery_total, "delivery", "Unavailable in the 2026 community source; boundary metrics exclude those rows."),
-            ("fielder_name", int(group.fielder.fillna("").astype(str).str.strip().ne("").sum()), len(wicket_group), "wicket_event", "Sparse event-level field; populated where a fielder is identified."),
+            ("fielder_name", int(wicket_group.fielder.fillna("").astype(str).str.strip().ne("").sum()), len(wicket_group), "wicket_event", "Sparse event-level field; populated where a fielder is identified."),
             ("cumulative_team_score", int(group.source_team_score.fillna("").astype(str).str.strip().ne("").sum()), delivery_total, "delivery", "Source cumulative innings score string."),
             ("match_winner", int(match_group.winner.fillna("").astype(str).str.strip().ne("").sum()), len(match_group), "match", "Match result metadata from the source."),
             ("ball_speed", 0, 1, "source_capability", "Not present in the selected ball-by-ball sources."),
