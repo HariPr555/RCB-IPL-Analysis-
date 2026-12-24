@@ -13,7 +13,7 @@ The pipeline downloads Cricsheet IPL JSON for 2025 and a community-maintained CS
 
 ## Latest successful build
 
-GitHub Actions run [51595630749](https://github.com/HariPr555/RCB-IPL-Analysis-/actions/runs/51595630749) completed successfully. The generated artifact contains:
+GitHub Actions run [51596250234](https://github.com/HariPr555/RCB-IPL-Analysis-/actions/runs/51596250234) completed successfully after adding longer Cricsheet download retries and serialized build settings. The generated artifact contains:
 
 - 7,208 delivery rows across 31 RCB matches: 3,450 deliveries / 15 matches in 2025 and 3,758 deliveries / 16 matches in 2026.
 - 221 batting innings player records, 178 bowling innings player records, 62 team innings, 367 wicket events and 191 RCB partnership stands.
