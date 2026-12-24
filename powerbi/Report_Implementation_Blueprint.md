@@ -67,4 +67,4 @@ Use the generated CSV files from GitHub Actions artifact `rcb-ipl-generated-data
 - Match win rate denominator includes only matches with known winner.
 - Missing values are unavailable, never zero.
 - 43/43 pipeline validation checks are internal checks, not official-scorecard reconciliation.
-- Current checkpoint: 7,217 deliveries, 31 matches, 165 unmapped player labels; the 2026 Final has only partial official-scorecard reconciliation.
+- Current checkpoint: 7,217 deliveries, 31 matches, 165 unmapped player labels; 2025 Match 1, 2025 Match 20 and the 2026 Final have partial official-scorecard reconciliation only.
