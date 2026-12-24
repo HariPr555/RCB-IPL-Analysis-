@@ -13,20 +13,19 @@ The pipeline downloads the Cricsheet IPL JSON archive for both 2025 and 2026, fi
 
 ## Latest successful build
 
-The most recent validated artifact will be linked here after the Cricsheet-only rebuild succeeds. Earlier builds used the now-quarantined 2026 community CSV and must not be used for final player-performance analysis.
+The Cricsheet-only rebuild is now successful on [GitHub Actions run 51598257777](https://github.com/HariPr555/RCB-IPL-Analysis-/actions/runs/51598257777). It replaces the previous 2026 community CSV ingestion with Cricsheet JSON for both seasons.
 
-- Delivery and match counts for both seasons are regenerated from Cricsheet and will be reported from the latest successful artifact.
-- 221 batting innings player records, 178 bowling innings player records, 62 team innings, 367 wicket events and 191 RCB partnership stands.
-- 193 canonical player dimension rows from 200 distinct source labels; 17 explicit alias mappings and 183 labels retained for review.
-- 10 team dimension rows, 31 match rows and 31 date rows.
-- 45 automated validation rows, all PASS. These include batting/bowling aggregate reconciliation, partnership totals, wicket-event counts, foreign-key completeness and dimension-key uniqueness.
-- Partnership totals and player aggregates are rebuilt from Cricsheet for both seasons, then checked by the validation suite.
-- Community-source cumulative-score checks are retired; Cricsheet is now the single primary source for both seasons.
-- Official scorecard review templates contain 62 innings rows and 399 player batting/bowling rows, all marked `PENDING_OFFICIAL_SCORECARD`.
+- 7,217 delivery rows across 31 RCB matches: 3,450 deliveries / 15 matches in 2025 and 3,767 deliveries / 16 matches in 2026.
+- 221 batting-innings player rows, 178 bowling-innings player rows, 62 team innings, 367 wicket events and 191 RCB partnership stands.
+- 185 canonical player dimension rows before the three new official-scorecard-confirmed alias mappings are included in the next rebuild.
+- 31 match rows and 31 date rows.
+- 43 automated validation checks: all 43 PASS. The obsolete community-CSV cumulative-score checks have been removed because Cricsheet does not supply that field.
+- Both seasons have 100% availability for actual delivery labels and non-boundary flags; match-winner metadata is available for all 15 2025 and 16 2026 matches. Fielder names are partial (76.70% in 2025; 78.53% in 2026).
+- Ball speed, wagon wheel, pitch maps and fielding coordinates remain unavailable.
 
 ## Official scorecard reference tracking
 
-`data/verified/official_scorecard_reference_register.csv` records official IPLT20 match-centre pages located so far (4 references for 2025 and 9 for 2026). Every row is deliberately marked `SOURCE_LOCATED_NOT_RECONCILED`: locating an official page is not the same as comparing its innings and player figures with the project facts. The register is a partial source-discovery log, not a claim that all 31 RCB matches have been verified.
+`data/verified/official_scorecard_reference_register.csv` records official IPLT20 match-centre pages located so far (4 references for 2025 and 9 for 2026). Most rows remain `SOURCE_LOCATED_NOT_RECONCILED`. The 2026 Final is `PARTIAL_RECONCILIATION_MATCH`: both innings totals and all seven RCB batting player run/ball figures match the official IPLT20 scorecard in the Cricsheet rebuild. GT batting player rows and RCB bowling figures still require separate checks; this is not full-match verification.
 
 ## Generated tables
 
