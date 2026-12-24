@@ -1,0 +1,2 @@
+season,team,matches,wins,losses,team_runs,team_overs,scoring_rate,runs_per_match,fours,sixes,batting_wickets_lost,bowling_runs_conceded,bowling_wickets,bowling_economy,bowling_average,source,verification
+2025,Royal Challengers Bengaluru,15,11,4,2653,273.4,161.57,176.9,238,125,82,2606,94,9.24,27.72,AdvanceCricket RCB IPL 2025 team records,source-reported aggregate; independently not recalculated in this environment
