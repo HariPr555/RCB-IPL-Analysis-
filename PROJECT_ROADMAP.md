@@ -25,6 +25,7 @@
 - [x] Create a partial official IPLT20 match-centre reference register (4 references for 2025 and 9 for 2026); all entries remain SOURCE_LOCATED_NOT_RECONCILED.
 - [x] Identify the community CSV final mismatch, quarantine it, and verify the replacement Cricsheet final's RCB batting figures and innings totals against IPLT20.
 - [x] Partially reconcile 2025 Match 1 (KKR vs RCB): both innings totals and all 5 RCB batter runs/balls match the official IPLT20 scorecard; RCB bowling figures and KKR batting player rows remain pending.
+- [x] Partially reconcile 2025 Match 20 (MI vs RCB): both innings totals and all 5 RCB bowling overs/runs-conceded/wickets match the official IPLT20 scorecard; both teams' batting player rows remain pending.
 - [ ] Independently reconcile remaining match and player scorecards against official IPL scorecards.
 - [x] Investigate the 2026 community-source mismatch and remove that source from the active model; retain its discrepancy log for audit.
 - [ ] Review the 165 remaining unmapped player labels and document further aliases only where scorecard or roster evidence supports them.
