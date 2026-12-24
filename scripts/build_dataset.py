@@ -183,7 +183,7 @@ def build_aggregates(deliveries: pd.DataFrame):
     bat["ball_faced"] = (bat["wide"] == 0).astype(int)
     bat["four"] = (bat.runs_batter == 4).astype(int)
     bat["six"] = (bat.runs_batter == 6).astype(int)
-    batting = bat.groupby(["season","match_id","innings","batter"], dropna=False).agg(
+    batting = bat.groupby(["season","match_id","innings","batting_team","bowling_team","batter"], dropna=False).agg(
         runs=("runs_batter","sum"), balls_faced=("ball_faced","sum"),
         fours=("four","sum"), sixes=("six","sum")
     ).reset_index()
@@ -194,7 +194,7 @@ def build_aggregates(deliveries: pd.DataFrame):
     bowl["bowler_runs"] = bowl.runs_total - bowl.bye - bowl.legbye - bowl.penalty
     valid_wickets = {"bowled","caught","caught and bowled","lbw","stumped","hit wicket"}
     bowl["bowler_wicket"] = bowl.wicket_type.astype(str).str.lower().str.split("|").apply(lambda kinds: sum(k in valid_wickets for k in kinds))
-    bowling = bowl.groupby(["season","match_id","innings","bowler"], dropna=False).agg(
+    bowling = bowl.groupby(["season","match_id","innings","batting_team","bowling_team","bowler"], dropna=False).agg(
         legal_balls=("legal_ball","sum"), runs_conceded=("bowler_runs","sum"),
         wickets=("bowler_wicket","sum")
     ).reset_index()
@@ -220,7 +220,8 @@ def build_aggregates(deliveries: pd.DataFrame):
         for event_no in range(event_count):
             wicket_rows.append({
                 "season": row.season, "match_id": row.match_id, "match_date": row.match_date,
-                "innings": row.innings, "over_number": row.over_number, "ball_in_over": row.ball_in_over,
+                "innings": row.innings, "batting_team": row.batting_team, "bowling_team": row.bowling_team,
+                "over_number": row.over_number, "ball_in_over": row.ball_in_over,
                 "delivery_number": row.delivery_number, "wicket_number_on_delivery": event_no + 1,
                 "batter": row.batter, "dismissed_player": dismissed[event_no] if event_no < len(dismissed) else "",
                 "wicket_type": kinds[event_no] if event_no < len(kinds) else "",
@@ -494,6 +495,11 @@ def main():
     wickets["dismissed_player_id"] = wickets.dismissed_player.map(player_id_map)
     partnerships["batter_1_id"] = partnerships.batter_1.map(player_id_map)
     partnerships["batter_2_id"] = partnerships.batter_2.map(player_id_map)
+    for frame in [batting, bowling, wickets, partnerships]:
+        if "batting_team" in frame.columns:
+            frame["batting_team_id"] = frame.batting_team.map(team_id_map)
+        if "bowling_team" in frame.columns:
+            frame["bowling_team_id"] = frame.bowling_team.map(team_id_map)
     team["batting_team_id"] = team.batting_team.map(team_id_map)
     team["bowling_team_id"] = team.bowling_team.map(team_id_map)
 
