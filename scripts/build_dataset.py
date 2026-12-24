@@ -125,56 +125,6 @@ def parse_cricsheet(blob: bytes):
                         })
     return pd.DataFrame(delivery_rows), pd.DataFrame(match_rows)
 
-def parse_2026_csv(blob: bytes):
-    df = pd.read_csv(io.BytesIO(blob))
-    required = {"season", "match_id", "start_date", "venue", "innings", "ball", "batting_team",
-                "bowling_team", "striker", "non_striker", "bowler", "runs_off_bat", "extras"}
-    missing = required - {c.strip().lower() for c in df.columns}
-    if missing:
-        raise ValueError(f"2026 source schema changed; missing required columns: {sorted(missing)}")
-    # Source currently uses these exact column names.
-    df.columns = [c.strip().lower() for c in df.columns]
-    ball_parts = df["ball"].astype(str).str.extract(r"(?P<over>\d+)\.(?P<ball>\d+)")
-    out = pd.DataFrame({
-        "season": 2026, "match_id": df["match_id"].astype(str),
-        "match_date": df["start_date"].fillna(""), "venue": df["venue"].fillna(""),
-        "innings": pd.to_numeric(df["innings"], errors="coerce"),
-        "batting_team": df["batting_team"].fillna(""), "bowling_team": df["bowling_team"].fillna(""),
-        "over_number": pd.to_numeric(ball_parts["over"], errors="coerce"),
-        "ball_in_over": pd.to_numeric(ball_parts["ball"], errors="coerce"),
-        "actual_delivery": df["ball"].fillna("").astype(str),
-        "actual_delivery_source_available": True,
-        "delivery_number": df.groupby(["match_id", "innings"]).cumcount()+1,
-        "batter": df["striker"].fillna(""), "non_striker": df["non_striker"].fillna(""),
-        "bowler": df["bowler"].fillna(""),
-        "runs_batter": pd.to_numeric(df["runs_off_bat"], errors="coerce").fillna(0),
-        "non_boundary": (
-            df["non_boundary"].fillna(False).astype(str).str.lower().isin(["true", "1", "yes"])
-            if "non_boundary" in df.columns else pd.Series(pd.NA, index=df.index, dtype="boolean")
-        ),
-        "non_boundary_available": "non_boundary" in df.columns,
-        "extras": pd.to_numeric(df["extras"], errors="coerce").fillna(0),
-        "wide": pd.to_numeric(df.get("wides", 0), errors="coerce").fillna(0),
-        "noball": pd.to_numeric(df.get("noballs", 0), errors="coerce").fillna(0),
-        "bye": pd.to_numeric(df.get("byes", 0), errors="coerce").fillna(0),
-        "legbye": pd.to_numeric(df.get("legbyes", 0), errors="coerce").fillna(0),
-        "penalty": pd.to_numeric(df.get("penalty", 0), errors="coerce").fillna(0),
-        "wicket_type": df.get("wicket_type", pd.Series("", index=df.index)).fillna(""),
-        "dismissed_player": df.get("player_dismissed", pd.Series("", index=df.index)).fillna(""),
-        "fielder": "", "source_name": "IPL 2026 community CSV",
-        "data_status": "COMMUNITY_CSV_UNVERIFIED",
-        "source_team_score": df.get("team_score", pd.Series("", index=df.index)).fillna("").astype(str)
-    })
-    out["runs_total"] = out["runs_batter"] + out["extras"]
-    second_type = df.get("other_wicket_type", pd.Series("", index=df.index)).fillna("").astype(str)
-    second_player = df.get("other_player_dismissed", pd.Series("", index=df.index)).fillna("").astype(str)
-    has_first = out["wicket_type"].astype(str).str.strip().ne("")
-    has_second = second_type.str.strip().ne("")
-    out["wicket_type"] = out["wicket_type"].astype(str).where(~has_second, out["wicket_type"].astype(str) + "|" + second_type)
-    out["dismissed_player"] = out["dismissed_player"].where(~has_second, out["dismissed_player"] + "|" + second_player)
-    out["wicket_flag"] = has_first.astype(int) + has_second.astype(int)
-    return out
-
 def build_aggregates(deliveries: pd.DataFrame):
     d = deliveries.copy()
     numeric = ["runs_batter","runs_total","extras","wide","noball","bye","legbye","wicket_flag","over_number"]
