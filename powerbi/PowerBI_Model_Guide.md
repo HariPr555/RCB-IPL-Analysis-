@@ -1,0 +1,70 @@
+# Power BI build guide
+
+## 1. Import and rename tables
+
+Import these generated CSVs from the same `data/generated` folder and use the model names below:
+
+| CSV | Model table |
+|---|---|
+| DimDate.csv | DimDate |
+| DimMatch_RCB.csv | DimMatch_RCB |
+| DimPlayer.csv | DimPlayer |
+| DimTeam.csv | DimTeam |
+| FactDelivery_RCB.csv | FactDelivery |
+| FactBattingInnings_RCB.csv | FactBattingInnings |
+| FactBowlingInnings_RCB.csv | FactBowlingInnings |
+| FactTeamInnings_RCB.csv | FactTeamInnings |
+| FactWicket_RCB.csv | FactWicket |
+| FactPartnership_RCB.csv | FactPartnership |
+| DataQuality.csv | DataQuality |
+| ValidationChecks.csv | ValidationChecks |
+| FieldAvailability.csv | FieldAvailability |
+| PlayerAliasReview.csv | PlayerAliasReview |
+
+## 2. Relationships
+
+Use single-direction, one-to-many relationships from dimensions to facts. Do not connect fact tables directly.
+
+| From | To | Cardinality / role |
+|---|---|---|
+| DimMatch_RCB[match_key] | Each fact[match_key] | 1:* |
+| DimDate[date_key] | DimMatch_RCB[date_key] | 1:* |
+| DimPlayer[player_id] | FactBattingInnings[player_id] | 1:* batter |
+| DimPlayer[player_id] | FactBowlingInnings[player_id] | 1:* bowler |
+| DimPlayer[player_id] | FactPartnership[batter_1_id] | 1:* batter 1 |
+| DimPlayer[player_id] | FactPartnership[batter_2_id] | Role-playing copy for batter 2 |
+| DimPlayer[player_id] | FactDelivery[batter_id] | Role-playing copy |
+| DimPlayer[player_id] | FactDelivery[bowler_id] | Role-playing copy |
+| DimTeam[team_id] | FactTeamInnings[batting_team_id] | 1:* batting team |
+| DimTeam[team_id] | FactTeamInnings[bowling_team_id] | Role-playing copy |
+| DimTeam[team_id] | FactDelivery[batting_team_id] | Role-playing copy |
+| DimTeam[team_id] | FactDelivery[bowling_team_id] | Role-playing copy |
+
+For multiple player/team roles, duplicate the dimension in Power Query (for example, `DimBatter`, `DimBowler`, `DimBattingTeam`, `DimBowlingTeam`). Avoid ambiguous active paths. Set `date_key` to Whole Number in both date and match tables; `match_key` is Text.
+
+## 3. Suggested report pages
+
+1. **Executive overview** — season slicer, matches, win rate for known results, runs, wickets, run rate, source/verification status.
+2. **Batting** — runs, average, strike rate, balls faced, fours/sixes where boundary data is available, player and innings comparison.
+3. **Bowling** — wickets, economy, runs conceded, legal balls, bowler comparison.
+4. **Phase analysis** — powerplay/middle/death run rate, wickets and dot-ball percentage.
+5. **Match explorer** — match result, innings totals, venue, toss and player of the match where source data contains them.
+6. **Partnerships** — stand runs, balls, wickets lost, highest stands and player pairs.
+7. **Player impact** — contribution by player, batting/bowling role and season.
+8. **Data quality & availability** — ValidationChecks, FieldAvailability, PlayerAliasReview, source status and missing-data explanations.
+
+## 4. Metric definitions and caveats
+
+- Batting balls faced exclude wides and include no-balls.
+- Bowling legal balls exclude wides and no-balls.
+- Bowler runs conceded exclude byes, leg-byes and penalty runs.
+- Bowler wickets exclude run-outs and other non-bowler dismissals.
+- Dot-ball percentage excludes wides from both numerator and denominator.
+- Boundary metrics must filter to `non_boundary_available = TRUE` and `non_boundary = FALSE`. The 2026 community source currently lacks this field, so its boundary coverage should show as unavailable rather than zero.
+- Match win percentage must use only matches with a known winner. The 2026 source does not currently provide match result metadata in this pipeline.
+- Use `FieldAvailability` to explain unavailable fields. Never interpret missing as zero.
+- Keep source and data status visible, especially when comparing 2025 Cricsheet data with 2026 community data.
+
+## 5. Validation before publication
+
+The pipeline checks structural integrity, source cumulative score reconciliation for 2026, partnership-run totals, player aggregate-to-delivery reconciliation, and wicket-event row counts. These are automated internal checks; they do not replace independent official scorecard verification.
