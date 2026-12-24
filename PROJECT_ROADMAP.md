@@ -20,9 +20,10 @@
 - [x] Reconcile bowler runs conceded, legal balls and credited wickets to delivery rows by season.
 - [x] Reconcile wicket-event fact rows to dismissal flags.
 - [x] Reconcile RCB partnership runs to RCB innings totals and flag pair continuity anomalies.
-- [ ] Reconcile Cricsheet 2026 innings and player scorecards independently against official IPL match centres.
+- [x] Partially reconcile the 2026 Final against the official IPLT20 scorecard: both innings totals and all 7 RCB batting runs/balls match Cricsheet.
+- [ ] Reconcile remaining 2026 Final player figures (GT batting and RCB bowling) and the other 30 RCB matches.
 - [x] Create a partial official IPLT20 match-centre reference register (4 references for 2025 and 9 for 2026); all entries remain SOURCE_LOCATED_NOT_RECONCILED.
-- [x] Independently compare the 2026 final scorecard: team totals match, but RCB player batting figures and innings balls/overs fail reconciliation; discrepancy log added.
+- [x] Identify the community CSV final mismatch, quarantine it, and verify the replacement Cricsheet final's RCB batting figures and innings totals against IPLT20.
 - [ ] Independently reconcile remaining match and player scorecards against official IPL scorecards.
 - [x] Investigate the 2026 community-source mismatch and remove that source from the active model; retain its discrepancy log for audit.
 - [ ] Review remaining unmapped player labels and document any further aliases with evidence.
