@@ -69,7 +69,8 @@ CALCULATE(
     COUNTROWS(FactDelivery),
     FactDelivery[is_rcb_batting] = TRUE(),
     FactDelivery[runs_total] = 0,
-    FactDelivery[wide] = 0
+    FactDelivery[wide] = 0,
+    FactDelivery[noball] = 0
 )
 
 RCB Dot Ball % =
@@ -78,7 +79,8 @@ DIVIDE(
     CALCULATE(
         COUNTROWS(FactDelivery),
         FactDelivery[is_rcb_batting] = TRUE(),
-        FactDelivery[wide] = 0
+        FactDelivery[wide] = 0,
+        FactDelivery[noball] = 0
     )
 )
 
@@ -143,7 +145,11 @@ DISTINCTCOUNT(DimMatch_RCB[match_key])
 RCB Match Results Available =
 CALCULATE(
     COUNTROWS(DimMatch_RCB),
-    DimMatch_RCB[winner] <> BLANK()
+    FILTER(
+        DimMatch_RCB,
+        NOT ISBLANK(DimMatch_RCB[winner]) &&
+        LEN(TRIM(DimMatch_RCB[winner])) > 0
+    )
 )
 
 RCB Match Wins =
