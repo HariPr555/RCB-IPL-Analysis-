@@ -8,12 +8,17 @@ on:
       - "requirements.txt"
       - ".github/workflows/build-dataset.yml"
 
+concurrency:
+  group: rcb-ipl-dataset-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
