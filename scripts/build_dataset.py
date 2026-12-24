@@ -28,7 +28,10 @@ def get(url: str, expect_zip: bool = False) -> bytes:
         "Referer": "https://cricsheet.org/downloads/"
     }
     last_error = None
-    for attempt in range(1, 4):
+# Cricsheet intermittently returns HTTP 415 to automated runners; use
+    # a longer backoff so transient edge/CDN responses can recover.
+    max_attempts = 5
+    for attempt in range(1, max_attempts + 1):
         try:
             response = requests.get(url, headers=headers, timeout=TIMEOUT)
             response.raise_for_status()
@@ -43,9 +46,11 @@ def get(url: str, expect_zip: bool = False) -> bytes:
             return payload
         except Exception as exc:
             last_error = exc
-            if attempt < 3:
-                time.sleep(attempt * 2)
-    raise RuntimeError(f"Download failed after 3 attempts for {url}: {last_error}") from last_error
+            if attempt < max_attempts:
+                delay = min(30, attempt * 5)
+                print(f"Download attempt {attempt}/{max_attempts} failed: {exc}. Retrying in {delay}s...")
+                time.sleep(delay)
+    raise RuntimeError(f"Download failed after {max_attempts} attempts for {url}: {last_error}") from last_error
 
 def is_rcb(value) -> bool:
     return str(value or "").strip().lower() in RCB
