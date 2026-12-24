@@ -230,7 +230,7 @@ def build_aggregates(deliveries: pd.DataFrame):
     wickets = pd.DataFrame(wicket_rows)
     return batting, bowling, team, wickets
 
-def build_validation(deliveries: pd.DataFrame, team_innings: pd.DataFrame, partnerships: pd.DataFrame, batting: pd.DataFrame, bowling: pd.DataFrame, wickets: pd.DataFrame):
+def build_validation(deliveries: pd.DataFrame, team_innings: pd.DataFrame, partnerships: pd.DataFrame, batting: pd.DataFrame, bowling: pd.DataFrame, wickets: pd.DataFrame, players: pd.DataFrame, teams: pd.DataFrame, dim_match: pd.DataFrame):
     """Structural checks only; these do not constitute official scorecard verification."""
     rows = []
     for season, group in deliveries.groupby("season"):
@@ -325,6 +325,29 @@ def build_validation(deliveries: pd.DataFrame, team_innings: pd.DataFrame, partn
                 "expected": 0,
                 "status": "PASS" if bool(parse_ok.all()) else "REVIEW"
             })
+    # Validate foreign keys and dimension key uniqueness before Power BI import.
+    for season, group in deliveries.groupby("season"):
+        checks = [
+            ("missing_delivery_player_keys", int(group[["batter_id","non_striker_id","bowler_id"]].isna().sum().sum()), 0),
+            ("missing_delivery_team_keys", int(group[["batting_team_id","bowling_team_id"]].isna().sum().sum()), 0),
+            ("missing_delivery_match_keys", int(group.match_key.isna().sum()), 0),
+            ("missing_batting_fact_player_keys", int(batting[batting.season == season].player_id.isna().sum()), 0),
+            ("missing_bowling_fact_player_keys", int(bowling[bowling.season == season].player_id.isna().sum()), 0),
+            ("missing_wicket_fact_player_keys", int(wickets[wickets.season == season][["batter_id","dismissed_player_id"]].isna().sum().sum()), 0),
+            ("missing_partnership_player_keys", int(partnerships[partnerships.season == season][["batter_1_id","batter_2_id"]].isna().sum().sum()), 0),
+            ("missing_team_fact_keys", int(team_innings[team_innings.season == season][["batting_team_id","bowling_team_id"]].isna().sum().sum()), 0)
+        ]
+        for name, value, expected in checks:
+            rows.append({"season": int(season), "check": name, "value": value,
+                         "expected": expected, "status": "PASS" if value == expected else "REVIEW"})
+    for name, frame, key in [
+        ("duplicate_player_dimension_keys", players, "player_id"),
+        ("duplicate_team_dimension_keys", teams, "team_id"),
+        ("duplicate_match_dimension_keys", dim_match, "match_key")
+    ]:
+        value = int(frame[key].duplicated().sum())
+        rows.append({"season": "ALL", "check": name, "value": value,
+                     "expected": 0, "status": "PASS" if value == 0 else "REVIEW"})
     return pd.DataFrame(rows)
 
 
@@ -611,7 +634,7 @@ def main():
                 "availability_status": status, "notes": notes
             })
     pd.DataFrame(availability_rows).to_csv(OUT/"FieldAvailability.csv", index=False)
-    build_validation(d, team, partnerships, batting, bowling, wickets).to_csv(OUT/"ValidationChecks.csv", index=False)
+    build_validation(d, team, partnerships, batting, bowling, wickets, players, teams, dim_match).to_csv(OUT/"ValidationChecks.csv", index=False)
     print("Build complete:", OUT)
     print("NOTE: 2026 remains community-sourced and not independently verified. Player IDs are deterministic from canonical names; only explicit mappings are merged, and unmapped labels remain in PlayerAliasReview.csv.")
 
