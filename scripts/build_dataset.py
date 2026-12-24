@@ -503,6 +503,7 @@ def main():
     quality = pd.DataFrame(quality_rows)
     quality.to_csv(OUT/"DataQuality.csv", index=False)
 
+    # Publish manually reconciled official scorecard rows alongside generated facts.
     verified_scorecards = ROOT / "data" / "verified" / "official_scorecard_validation.csv"
     if verified_scorecards.exists():
         pd.read_csv(verified_scorecards).to_csv(OUT/"OfficialScorecardValidation.csv", index=False)
