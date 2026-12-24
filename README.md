@@ -24,6 +24,10 @@ GitHub Actions run [51596250234](https://github.com/HariPr555/RCB-IPL-Analysis-/
 - 2026 source cumulative scores reconcile for 32/32 innings. This is internal consistency against the same community file, not independent official scorecard verification.
 - Official scorecard review templates contain 62 innings rows and 399 player batting/bowling rows, all marked `PENDING_OFFICIAL_SCORECARD`.
 
+## Official scorecard reference tracking
+
+`data/verified/official_scorecard_reference_register.csv` records official IPLT20 match-centre pages located so far (4 references for 2025 and 9 for 2026). Every row is deliberately marked `SOURCE_LOCATED_NOT_RECONCILED`: locating an official page is not the same as comparing its innings and player figures with the project facts. The register is a partial source-discovery log, not a claim that all 31 RCB matches have been verified.
+
 ## Generated tables
 
 - `FactDelivery_RCB.csv` — delivery grain, actual-delivery label, player/team IDs, phase, RCB batting/bowling flags and source status.
