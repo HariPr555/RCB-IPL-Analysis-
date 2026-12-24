@@ -25,7 +25,7 @@ The current Cricsheet-only rebuild is successful on [GitHub Actions run 51598528
 
 ## Official scorecard reference tracking
 
-`data/verified/official_scorecard_reference_register.csv` records official IPLT20 match-centre pages located so far (4 references for 2025 and 9 for 2026). Most rows remain `SOURCE_LOCATED_NOT_RECONCILED`. The 2026 Final is `PARTIAL_RECONCILIATION_MATCH`: both innings totals and all seven RCB batting player run/ball figures match the official IPLT20 scorecard in the Cricsheet rebuild. GT batting player rows and RCB bowling figures still require separate checks; this is not full-match verification.
+`data/verified/official_scorecard_reference_register.csv` records official IPLT20 match-centre pages located so far (4 references for 2025 and 9 for 2026). Most rows remain `SOURCE_LOCATED_NOT_RECONCILED`. Two matches have partial reconciliation: (1) 2025 Match 1 (KKR vs RCB): both innings totals and all five RCB batting player run/ball figures match; RCB bowling figures and KKR batting player rows remain pending. (2) 2026 Final: both innings totals and all seven RCB batting player run/ball figures match; GT batting player rows and RCB bowling figures remain pending. Neither match is marked as fully verified.
 
 ## Generated tables
 
