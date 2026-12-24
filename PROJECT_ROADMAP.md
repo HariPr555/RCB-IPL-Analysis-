@@ -20,6 +20,7 @@
 - [x] Reconcile wicket-event fact rows to dismissal flags.
 - [x] Reconcile RCB partnership runs to RCB innings totals and flag pair continuity anomalies.
 - [x] Reconcile 2026 cumulative source scores to derived innings runs/wickets.
+- [x] Create a partial official IPLT20 match-centre reference register (4 references for 2025 and 9 for 2026); all entries remain SOURCE_LOCATED_NOT_RECONCILED.
 - [ ] Independently reconcile every match and player scorecard against official IPL scorecards.
 - [ ] Review remaining unmapped player labels and document any further aliases with evidence.
 - [ ] Validate unusual dismissals, penalties, super overs, forfeits and other edge cases against scorecards.
