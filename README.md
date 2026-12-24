@@ -9,45 +9,43 @@ python -m pip install -r requirements.txt
 python scripts/build_dataset.py
 ```
 
-The pipeline downloads Cricsheet IPL JSON for 2025 and a community-maintained CSV for 2026, filters RCB matches, normalizes deliveries, and writes outputs to `data/generated/`. GitHub Actions also builds the tables and publishes a workflow artifact.
+The pipeline downloads Cricsheet IPL JSON for 2025 and a community-maintained CSV for 2026, filters RCB matches, normalizes deliveries, and writes outputs to `data/generated/`. Cricsheet downloads are checked for valid ZIP bytes and retried with browser-like request headers; if an anti-bot page is returned, the build fails with a diagnostic rather than trying to parse HTML as ZIP data.
 
 ## Generated tables
 
-- `FactDelivery_RCB.csv` — delivery-level batting, bowling, extras, wicket and phase fields.
-- `FactBattingInnings_RCB.csv` — RCB batter aggregates by innings.
-- `FactBowlingInnings_RCB.csv` — RCB bowling aggregates by innings.
+- `FactDelivery_RCB.csv` — delivery grain, player/team IDs, phase, RCB batting/bowling flags and source status.
+- `FactBattingInnings_RCB.csv` — RCB batter aggregates by innings, including stable player IDs.
+- `FactBowlingInnings_RCB.csv` — RCB bowling aggregates by innings, including stable player IDs.
 - `FactTeamInnings_RCB.csv` — innings totals, wickets, legal balls and run rate for both sides in RCB matches.
-- `FactWicket_RCB.csv` — dismissal event rows.
-- `FactPartnership_RCB.csv` — derived RCB batting stands; continuity and innings-run reconciliation checks are emitted.
-- `DimPlayer.csv` — observed player source labels and roles.
-- `DimTeam.csv` — observed team names.
-- `DimMatch_2025.csv` and `DimMatch_2026_community.csv` — season-specific match metadata.
+- `FactWicket_RCB.csv` — one row per dismissal event, including multiple dismissals on one delivery.
+- `FactPartnership_RCB.csv` — derived RCB batting stands, player IDs, continuity and innings-run reconciliation.
+- `DimPlayer.csv` — canonical player names, deterministic IDs, source labels and observed roles.
+- `PlayerAliasReview.csv` — explicit mapped aliases and all source labels still requiring review.
+- `DimTeam.csv` — team names and deterministic IDs.
+- `DimMatch_RCB.csv` — conformed match dimension with season-qualified match key and date key.
+- `DimDate.csv` — calendar dimension.
 - `DataQuality.csv` and `ValidationChecks.csv` — source status and automated checks.
 
-## Latest build snapshot
+Player alias overrides are maintained in `data/mappings/player_aliases.csv`. Only explicit entries are merged. Other labels remain separate and appear as `UNMAPPED_REVIEW`; do not merge names based only on initials or similarity. Player and team IDs are deterministic hashes of canonical labels, so they remain stable as new names are added.
 
-The latest successful artifact (workflow run 51593856784) contains 7,208 delivery rows: 3,450 for 2025 across 15 matches and 3,758 for 2026 across 16 matches. The generated partnership table has 191 stands across 31 RCB batting innings. In the inspected artifact, all 31 partnership-run totals matched their corresponding RCB innings totals and all 191 stands had continuity status `OK`.
+## Power BI model
 
-These are internal consistency checks, not independent official scorecard verification.
+Recommended one-to-many relationships:
+- `DimMatch_RCB[match_key]` → each fact table's `match_key`.
+- `DimDate[date_key]` → `DimMatch_RCB[date_key]`.
+- `DimPlayer[player_id]` → batting, bowling, and partnership player ID columns. Use role-playing copies of DimPlayer for simultaneous batter/bowler slicers on FactDelivery.
+- `DimTeam[team_id]` → batting and bowling team ID columns. Use role-playing copies for separate team slicers.
+
+Keep `FactDelivery_RCB` at delivery grain; do not directly join fact tables to one another because that can multiply rows. Preserve `source_name` and `data_status` in report-level QA views.
 
 ## Data trust and limitations
 
 - 2025 is `PRIMARY_OPEN_DATA_PARSED` from Cricsheet structured JSON; reconcile against official scorecards before publication.
-- 2026 is `COMMUNITY_CSV_UNVERIFIED`. The source cumulative score fields matched the project's derived runs and wickets for 32 of 32 innings in the inspected build, but this is internal reconciliation against the same community file, not official verification.
-- Player IDs are currently generated from sorted source labels and are build-local; they are not yet alias-resolved or guaranteed stable when new names appear.
-- Partnership runs reconcile to RCB innings totals in the inspected artifact; review the algorithm and official scorecards before treating individual stands as official scorecard values.
-- Ball speed, wagon wheels, pitch maps and fielding coordinates are absent from these sources and are not fabricated.
-- Blank means unavailable, not zero. Preserve `source_name` and `data_status` in reports.
-
-## Power BI model
-
-Import the generated CSVs. Recommended relationships:
-- `DimPlayer[player_name]` 1:* to the corresponding player-name columns in batting, bowling, delivery and partnership facts (use role-specific player dimensions or duplicate dimensions if multiple roles need independent slicers).
-- `DimTeam[team_name]` 1:* to batting_team and bowling_team where required (prefer role-playing copies for separate team slicers).
-- Match dimensions should be unified into one `DimMatch` only after normalizing match IDs and metadata across seasons.
-- Keep `FactDelivery_RCB` at delivery grain; do not join it directly to other fact tables in a way that multiplies rows.
-
-Use `powerbi/RCB_DAX_Measures.dax` as a starting point. Check column names after import.
+- 2026 is `COMMUNITY_CSV_UNVERIFIED`. Its source cumulative score fields matched project-derived runs and wickets in the prior inspected artifact, but that is internal reconciliation against the same community file, not independent official verification.
+- Partnership runs matched RCB innings totals and continuity checks passed in the prior inspected artifact. Re-run these checks after every pipeline change; individual stands still need independent scorecard validation.
+- Batting balls faced exclude wides and include no-balls. Bowler runs exclude byes, leg-byes and penalty runs. Bowler wickets exclude run-outs and other non-bowler dismissals.
+- Ball speed, wagon wheels, pitch maps and fielding coordinates are absent from the current sources and are not fabricated.
+- Blank means unavailable, not zero. Do not treat a missing field as a zero.
 
 ## Sources and attribution
 
