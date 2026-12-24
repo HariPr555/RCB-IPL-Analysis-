@@ -22,7 +22,7 @@
 - [x] Reconcile RCB partnership runs to RCB innings totals and flag pair continuity anomalies.
 - [x] Partially reconcile the 2026 Final against the official IPLT20 scorecard: both innings totals and all 7 RCB batting runs/balls match Cricsheet.
 - [ ] Reconcile remaining 2026 Final player figures (GT batting and RCB bowling) and the other 30 RCB matches.
-- [x] Create a partial official IPLT20 match-centre reference register (4 references for 2025 and 9 for 2026); all entries remain SOURCE_LOCATED_NOT_RECONCILED.
+- [x] Create an official IPLT20 match-centre reference register (4 references for 2025 and 9 for 2026); three matches now have documented partial reconciliation and the remaining references are still pending.
 - [x] Identify the community CSV final mismatch, quarantine it, and verify the replacement Cricsheet final's RCB batting figures and innings totals against IPLT20.
 - [x] Partially reconcile 2025 Match 1 (KKR vs RCB): both innings totals and all 5 RCB batter runs/balls match the official IPLT20 scorecard; RCB bowling figures and KKR batting player rows remain pending.
 - [x] Partially reconcile 2025 Match 20 (MI vs RCB): both innings totals and all 5 RCB bowling overs/runs-conceded/wickets match the official IPLT20 scorecard; both teams' batting player rows remain pending.
