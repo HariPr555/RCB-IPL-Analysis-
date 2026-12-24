@@ -34,11 +34,20 @@ Use single-direction, one-to-many relationships from dimensions to facts. Do not
 | DimPlayer[player_id] | FactPartnership[batter_1_id] | 1:* batter 1 |
 | DimPlayer[player_id] | FactPartnership[batter_2_id] | Role-playing copy for batter 2 |
 | DimPlayer[player_id] | FactWicket[dismissed_player_id] | Role-playing copy for dismissed player |
+| DimPlayer[player_id] | FactWicket[batter_id] | Role-playing copy for batter at wicket delivery |
+| DimPlayer[player_id] | FactDelivery[non_striker_id] | Role-playing copy for non-striker |
 | DimPlayer[player_id] | FactDelivery[batter_id] | Role-playing copy |
 | DimPlayer[player_id] | FactDelivery[bowler_id] | Role-playing copy |
 | DimTeam[team_id] | FactTeamInnings[batting_team_id] | 1:* batting team |
 | DimTeam[team_id] | FactTeamInnings[bowling_team_id] | Role-playing copy |
-| DimTeam[team_id] | Player, bowling, wicket and partnership fact team IDs | Role-playing copies for batting/bowling team |
+| DimTeam[team_id] | FactBattingInnings[batting_team_id] | RCB batting team |
+| DimTeam[team_id] | FactBattingInnings[bowling_team_id] | Role-playing copy for opposition |
+| DimTeam[team_id] | FactBowlingInnings[batting_team_id] | Role-playing copy for opposition batting team |
+| DimTeam[team_id] | FactBowlingInnings[bowling_team_id] | RCB bowling team |
+| DimTeam[team_id] | FactWicket[batting_team_id] | Role-playing copy |
+| DimTeam[team_id] | FactWicket[bowling_team_id] | Role-playing copy |
+| DimTeam[team_id] | FactPartnership[batting_team_id] | RCB batting team |
+| DimTeam[team_id] | FactPartnership[bowling_team_id] | Role-playing copy for opposition |
 | DimTeam[team_id] | FactDelivery[batting_team_id] | Role-playing copy |
 | DimTeam[team_id] | FactDelivery[bowling_team_id] | Role-playing copy |
 
