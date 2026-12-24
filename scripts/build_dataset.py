@@ -432,23 +432,97 @@ def main():
     d26 = parse_2026_csv(get(CSV_2026))
     d26 = d26[d26.batting_team.map(is_rcb) | d26.bowling_team.map(is_rcb)].copy()
     print(f"2026 RCB deliveries: {len(d26):,}")
+
     d = pd.concat([d25, d26], ignore_index=True, sort=False)
+    d, alias_map = apply_player_aliases(d)
+    players, teams, alias_review = build_dimensions(d, alias_map)
+    player_id_map = dict(zip(players.player_name, players.player_id))
+    team_id_map = dict(zip(teams.team_name, teams.team_id))
+
+    d["batter_id"] = d.batter.map(player_id_map)
+    d["non_striker_id"] = d.non_striker.map(player_id_map)
+    d["bowler_id"] = d.bowler.map(player_id_map)
+    d["batting_team_id"] = d.batting_team.map(team_id_map)
+    d["bowling_team_id"] = d.bowling_team.map(team_id_map)
+    d["match_key"] = d.season.astype(str) + "-" + d.match_id.astype(str)
     d["is_rcb_batting"] = d.batting_team.map(is_rcb)
     d["is_rcb_bowling"] = d.bowling_team.map(is_rcb)
     d["phase"] = pd.cut(pd.to_numeric(d.over_number, errors="coerce"), [-1,5,14,19],
                         labels=["Powerplay","Middle","Death"]).astype("string").fillna("Other")
-    d, alias_map = apply_player_aliases(d)
+    valid_wickets = {"bowled","caught","caught and bowled","lbw","stumped","hit wicket"}
+    d["bowler_wicket"] = d.wicket_type.fillna("").astype(str).map(
+        lambda value: sum(kind.strip().lower() in valid_wickets for kind in value.split("|"))
+    )
+
     batting, bowling, team, wickets = build_aggregates(d)
-    players, teams, alias_review = build_dimensions(d, alias_map)
     partnerships = build_partnerships(d)
-    d.to_csv(OUT/"FactDelivery_RCB.csv", index=False)
-    m25.to_csv(OUT/"DimMatch_2025.csv", index=False)
+    batting["player_id"] = batting.batter.map(player_id_map)
+    bowling["player_id"] = bowling.bowler.map(player_id_map)
+    wickets["dismissed_player_id"] = wickets.dismissed_player.map(player_id_map)
+    partnerships["batter_1_id"] = partnerships.batter_1.map(player_id_map)
+    partnerships["batter_2_id"] = partnerships.batter_2.map(player_id_map)
+    team["batting_team_id"] = team.batting_team.map(team_id_map)
+    team["bowling_team_id"] = team.bowling_team.map(team_id_map)
+
+    # Conformed match key across both source formats and a shared calendar dimension.
+    m25_out = m25.copy()
+    m25_out["match_key"] = m25_out.season.astype(str) + "-" + m25_out.match_id.astype(str)
     m26 = d26.groupby("match_id", dropna=False).agg(
         season=("season","first"), match_date=("match_date","first"), venue=("venue","first"),
-        teams=("batting_team", lambda x: "|".join(sorted(set(x.dropna().astype(str))))),
+        teams_observed=("batting_team", lambda x: "|".join(sorted(set(x.dropna().astype(str))))),
         source_name=("source_name","first"), data_status=("data_status","first")
     ).reset_index()
+    m26["match_key"] = m26.season.astype(str) + "-" + m26.match_id.astype(str)
+    for col in ["city","team1","team2","toss_winner","toss_decision","winner","result_type","result_margin","player_of_match"]:
+        if col not in m26.columns:
+            m26[col] = ""
+    if "teams_observed" not in m25_out.columns:
+        m25_out["teams_observed"] = m25_out.team1.astype(str) + "|" + m25_out.team2.astype(str)
+    match_cols = ["match_key","season","match_id","match_date","venue","city","team1","team2",
+                  "teams_observed","toss_winner","toss_decision","winner","result_type","result_margin",
+                  "player_of_match","source_name","data_status"]
+    for col in match_cols:
+        if col not in m25_out.columns:
+            m25_out[col] = ""
+        if col not in m26.columns:
+            m26[col] = ""
+    dim_match = pd.concat([m25_out[match_cols], m26[match_cols]], ignore_index=True, sort=False)
+    parsed_dates = pd.to_datetime(dim_match.match_date, errors="coerce")
+    dim_match["date_key"] = parsed_dates.dt.strftime("%Y%m%d")
+    date_frame = pd.DataFrame({"full_date": parsed_dates.dropna().dt.normalize().drop_duplicates()})
+    date_frame["date_key"] = date_frame.full_date.dt.strftime("%Y%m%d")
+    date_frame["year"] = date_frame.full_date.dt.year
+    date_frame["month_number"] = date_frame.full_date.dt.month
+    date_frame["month_name"] = date_frame.full_date.dt.month_name()
+    date_frame["quarter"] = "Q" + date_frame.full_date.dt.quarter.astype(str)
+    date_frame["day"] = date_frame.full_date.dt.day
+    date_frame["weekday"] = date_frame.full_date.dt.day_name()
+    date_frame["is_weekend"] = date_frame.full_date.dt.dayofweek >= 5
+    date_frame["full_date"] = date_frame.full_date.dt.strftime("%Y-%m-%d")
+    dim_match["date_key"] = dim_match.date_key.fillna("")
+    date_frame = date_frame.sort_values("full_date").reset_index(drop=True)
+
+    match_lookup = dim_match[["season","match_id","match_key","date_key"]].drop_duplicates()
+    def attach_match_keys(frame):
+        if frame.empty:
+            frame["match_key"] = pd.Series(dtype="object")
+            frame["date_key"] = pd.Series(dtype="object")
+            return frame
+        out = frame.merge(match_lookup, on=["season","match_id"], how="left")
+        return out
+
+    d["date_key"] = pd.to_datetime(d.match_date, errors="coerce").dt.strftime("%Y%m%d").fillna("")
+    batting = attach_match_keys(batting)
+    bowling = attach_match_keys(bowling)
+    team = attach_match_keys(team)
+    wickets = attach_match_keys(wickets)
+    partnerships = attach_match_keys(partnerships)
+
+    d.to_csv(OUT/"FactDelivery_RCB.csv", index=False)
+    m25_out.to_csv(OUT/"DimMatch_2025.csv", index=False)
     m26.to_csv(OUT/"DimMatch_2026_community.csv", index=False)
+    dim_match.to_csv(OUT/"DimMatch_RCB.csv", index=False)
+    date_frame.to_csv(OUT/"DimDate.csv", index=False)
     batting.to_csv(OUT/"FactBattingInnings_RCB.csv", index=False)
     bowling.to_csv(OUT/"FactBowlingInnings_RCB.csv", index=False)
     team.to_csv(OUT/"FactTeamInnings_RCB.csv", index=False)
@@ -457,17 +531,18 @@ def main():
     alias_review.to_csv(OUT/"PlayerAliasReview.csv", index=False)
     teams.to_csv(OUT/"DimTeam.csv", index=False)
     partnerships.to_csv(OUT/"FactPartnership_RCB.csv", index=False)
+
     quality = pd.DataFrame([
         {"season":2025,"source_name":"Cricsheet IPL JSON","records_loaded":len(d25),"matches_loaded":len(m25),
          "status":"PRIMARY_OPEN_DATA_PARSED","notes":"Reconcile against official scorecards; Cricsheet attribution and license apply."},
         {"season":2026,"source_name":"IPL 2026 community CSV","records_loaded":len(d26),
          "matches_loaded":d26.match_id.nunique(),"status":"COMMUNITY_CSV_UNVERIFIED",
-         "notes":"Schema checked against source README; verify each match and innings total against official scorecards."}
+         "notes":"Schema and cumulative innings scores reconciled internally; independent official scorecard verification remains outstanding."}
     ])
     quality.to_csv(OUT/"DataQuality.csv", index=False)
     build_validation(d, team, partnerships).to_csv(OUT/"ValidationChecks.csv", index=False)
     print("Build complete:", OUT)
-    print("NOTE: 2026 is community-sourced and not independently verified. Internal checks do not replace official scorecard verification. Player IDs are deterministic from canonical names; only explicit mappings are merged, and unmapped labels remain in PlayerAliasReview.csv.")
+    print("NOTE: 2026 remains community-sourced and not independently verified. Player IDs are deterministic from canonical names; only explicit mappings are merged, and unmapped labels remain in PlayerAliasReview.csv.")
 
 if __name__ == "__main__":
     main()
