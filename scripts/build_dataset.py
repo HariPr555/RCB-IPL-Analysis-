@@ -91,6 +91,9 @@ def parse_cricsheet(blob: bytes):
                     for ball_idx, delivery in enumerate(over.get("deliveries", []), start=1):
                         sequence += 1
                         runs = delivery.get("runs", {})
+                        actual_delivery = str(delivery.get("actual_delivery", f"{over_no}.{ball_idx}"))
+                        actual_ball_match = re.search(r"\.(\d+)$", actual_delivery)
+                        actual_ball = int(actual_ball_match.group(1)) if actual_ball_match else ball_idx
                         extras_map = delivery.get("extras", {})
                         wickets = delivery.get("wickets", []) or []
                         first_wicket = wickets[0] if wickets else {}
@@ -101,9 +104,10 @@ def parse_cricsheet(blob: bytes):
                             "season": 2025, "match_id": match_id, "match_date": str(dates[0]) if dates else "",
                             "venue": info.get("venue", ""), "innings": innings_no,
                             "batting_team": batting, "bowling_team": bowling, "over_number": over_no,
-                            "ball_in_over": ball_idx, "delivery_number": sequence,
+                            "ball_in_over": actual_ball, "actual_delivery": actual_delivery, "delivery_number": sequence,
                             "batter": delivery.get("batter", ""), "non_striker": delivery.get("non_striker", ""),
                             "bowler": delivery.get("bowler", ""), "runs_batter": int(runs.get("batter", 0)),
+                            "non_boundary": bool(runs.get("non_boundary", False)), "non_boundary_available": True,
                             "extras": int(runs.get("extras", 0)), "runs_total": int(runs.get("total", 0)),
                             "wide": int(extras_map.get("wides", 0)), "noball": int(extras_map.get("noballs", 0)),
                             "bye": int(extras_map.get("byes", 0)), "legbye": int(extras_map.get("legbyes", 0)),
@@ -132,10 +136,16 @@ def parse_2026_csv(blob: bytes):
         "batting_team": df["batting_team"].fillna(""), "bowling_team": df["bowling_team"].fillna(""),
         "over_number": pd.to_numeric(ball_parts["over"], errors="coerce"),
         "ball_in_over": pd.to_numeric(ball_parts["ball"], errors="coerce"),
+        "actual_delivery": df["ball"].fillna("").astype(str),
         "delivery_number": df.groupby(["match_id", "innings"]).cumcount()+1,
         "batter": df["striker"].fillna(""), "non_striker": df["non_striker"].fillna(""),
         "bowler": df["bowler"].fillna(""),
         "runs_batter": pd.to_numeric(df["runs_off_bat"], errors="coerce").fillna(0),
+        "non_boundary": (
+            df["non_boundary"].fillna(False).astype(str).str.lower().isin(["true", "1", "yes"])
+            if "non_boundary" in df.columns else pd.Series(pd.NA, index=df.index, dtype="boolean")
+        ),
+        "non_boundary_available": "non_boundary" in df.columns,
         "extras": pd.to_numeric(df["extras"], errors="coerce").fillna(0),
         "wide": pd.to_numeric(df.get("wides", 0), errors="coerce").fillna(0),
         "noball": pd.to_numeric(df.get("noballs", 0), errors="coerce").fillna(0),
