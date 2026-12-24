@@ -1,0 +1,9 @@
+season,match_number,date,innings,team,player,community_source_runs,community_source_balls,official_ipl_runs,official_ipl_balls,discrepancy,official_scorecard_url,source_status,review_status
+2026,Final,2026-05-31,2,RCB,Venkatesh Iyer,28,23,32,16,RUNS_AND_BALLS_MISMATCH,https://www.iplt20.com/matches/8c6b3b7b-d2c6-482e-936e-9454d7ee0eb2/More/scorecard,COMMUNITY_CSV_UNVERIFIED,RECONCILIATION_FAILED
+2026,Final,2026-05-31,2,RCB,Virat Kohli,6,9,75,42,RUNS_AND_BALLS_MISMATCH,https://www.iplt20.com/matches/8c6b3b7b-d2c6-482e-936e-9454d7ee0eb2/More/scorecard,COMMUNITY_CSV_UNVERIFIED,RECONCILIATION_FAILED
+2026,Final,2026-05-31,2,RCB,Devdutt Padikkal,2,4,1,4,RUNS_MISMATCH,https://www.iplt20.com/matches/8c6b3b7b-d2c6-482e-936e-9454d7ee0eb2/More/scorecard,COMMUNITY_CSV_UNVERIFIED,RECONCILIATION_FAILED
+2026,Final,2026-05-31,2,RCB,Rajat Patidar,40,23,15,13,RUNS_AND_BALLS_MISMATCH,https://www.iplt20.com/matches/8c6b3b7b-d2c6-482e-936e-9454d7ee0eb2/More/scorecard,COMMUNITY_CSV_UNVERIFIED,RECONCILIATION_FAILED
+2026,Final,2026-05-31,2,RCB,Krunal Pandya,4,2,1,2,RUNS_MISMATCH,https://www.iplt20.com/matches/8c6b3b7b-d2c6-482e-936e-9454d7ee0eb2/More/scorecard,COMMUNITY_CSV_UNVERIFIED,RECONCILIATION_FAILED
+2026,Final,2026-05-31,2,RCB,Tim David,42,23,24,17,RUNS_AND_BALLS_MISMATCH,https://www.iplt20.com/matches/8c6b3b7b-d2c6-482e-936e-9454d7ee0eb2/More/scorecard,COMMUNITY_CSV_UNVERIFIED,RECONCILIATION_FAILED
+2026,Final,2026-05-31,2,RCB,Jitesh Sharma,39,20,11,14,RUNS_AND_BALLS_MISMATCH,https://www.iplt20.com/matches/8c6b3b7b-d2c6-482e-936e-9454d7ee0eb2/More/scorecard,COMMUNITY_CSV_UNVERIFIED,RECONCILIATION_FAILED
+2026,Final,2026-05-31,2,RCB,INNINGS_TOTAL,161,104,161,108,TOTAL_RUNS_MATCH_BALLS_MISMATCH,https://www.iplt20.com/matches/8c6b3b7b-d2c6-482e-936e-9454d7ee0eb2/More/scorecard,COMMUNITY_CSV_UNVERIFIED,RECONCILIATION_FAILED
