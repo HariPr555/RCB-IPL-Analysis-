@@ -4,7 +4,7 @@
 // The output is a record of tables. Create one query per table using: = RCB_Data[DimDate]
 
 let
-    pDataFolder = "C:\\RCB-IPL-Analysis\\data\\generated",
+    pDataFolder = "C:\RCB-IPL-Analysis\data\generated",
 
     RequiredFiles = {
         "DimDate.csv",
