@@ -73,10 +73,10 @@ For multiple player/team roles, duplicate the dimension in Power Query (for exam
 - Bowler runs conceded exclude byes, leg-byes and penalty runs.
 - Bowler wickets exclude run-outs and other non-bowler dismissals.
 - Dot-ball percentage counts only legal deliveries: exclude both wides and no-balls from numerator and denominator.
-- Boundary metrics must filter to `non_boundary_available = TRUE` and `non_boundary = FALSE`. The 2026 community source currently lacks this field, so its boundary coverage should show as unavailable rather than zero. Cricsheet's `actual_delivery` label is retained separately from the unique delivery row sequence.
-- Match win percentage must use only matches with a known winner. The 2026 source does not currently provide match result metadata in this pipeline.
+- Boundary metrics must filter to `non_boundary_available = TRUE` and `non_boundary = FALSE`. Recalculate this coverage for both seasons from Cricsheet's JSON fields; do not carry forward the old community-source coverage assumptions. Cricsheet's `actual_delivery` label is retained separately from the unique delivery row sequence.
+- Match win percentage must use only matches with a known winner. Both seasons now use Cricsheet match metadata; still display only results that are populated in the source.
 - Use `FieldAvailability` to explain unavailable fields; check its `record_grain` before interpreting coverage percentages. Never interpret missing as zero.
-- Keep source and data status visible, especially when comparing 2025 Cricsheet data with 2026 community data.
+- Keep source and data status visible; both seasons currently use Cricsheet, while the old 2026 community file is quarantined.
 
 ## 5. Official scorecard reconciliation workflow
 
@@ -84,4 +84,4 @@ The generated `ScorecardReconciliation` and `PlayerScorecardReconciliation` tabl
 
 ## 6. Validation before publication
 
-The pipeline checks structural integrity, source cumulative score reconciliation for 2026, partnership-run totals, player aggregate-to-delivery reconciliation, and wicket-event row counts. These are automated internal checks; they do not replace independent official scorecard verification.
+The pipeline checks structural integrity, innings totals, partnership-run totals, player aggregate-to-delivery reconciliation, and wicket-event row counts for both Cricsheet seasons. These are automated internal checks; they do not replace independent official scorecard verification. These are automated internal checks; they do not replace independent official scorecard verification.
