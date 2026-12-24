@@ -1,0 +1,36 @@
+name: Build RCB IPL dataset
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/**"
+      - "requirements.txt"
+      - ".github/workflows/build-dataset.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Syntax check
+        run: python -m py_compile scripts/build_dataset.py
+      - name: Build dataset
+        run: python scripts/build_dataset.py
+      - name: Upload generated dataset
+        uses: actions/upload-artifact@v4
+        with:
+          name: rcb-ipl-generated-data
+          path: data/generated/
+          if-no-files-found: error
+          retention-days: 30
