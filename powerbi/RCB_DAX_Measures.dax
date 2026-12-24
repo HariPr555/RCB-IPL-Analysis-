@@ -59,7 +59,9 @@ RCB Boundary Runs =
 CALCULATE(
     SUM(FactDelivery[runs_batter]),
     FactDelivery[is_rcb_batting] = TRUE(),
-    FactDelivery[runs_batter] IN {4, 6}
+    FactDelivery[runs_batter] IN {4, 6},
+    FactDelivery[non_boundary_available] = TRUE(),
+    FactDelivery[non_boundary] = FALSE()
 )
 
 RCB Dot Deliveries =
@@ -79,6 +81,79 @@ DIVIDE(
         FactDelivery[wide] = 0
     )
 )
+
+RCB Boundary Count =
+CALCULATE(
+    COUNTROWS(FactDelivery),
+    FactDelivery[is_rcb_batting] = TRUE(),
+    FactDelivery[runs_batter] IN {4, 6},
+    FactDelivery[non_boundary_available] = TRUE(),
+    FactDelivery[non_boundary] = FALSE()
+)
+
+RCB Boundary Data Coverage % =
+DIVIDE(
+    CALCULATE(
+        COUNTROWS(FactDelivery),
+        FactDelivery[is_rcb_batting] = TRUE(),
+        FactDelivery[non_boundary_available] = TRUE()
+    ),
+    CALCULATE(
+        COUNTROWS(FactDelivery),
+        FactDelivery[is_rcb_batting] = TRUE()
+    )
+)
+
+RCB Powerplay Runs =
+CALCULATE(
+    SUM(FactDelivery[runs_total]),
+    FactDelivery[is_rcb_batting] = TRUE(),
+    FactDelivery[phase] = "Powerplay"
+)
+
+RCB Middle Overs Runs =
+CALCULATE(
+    SUM(FactDelivery[runs_total]),
+    FactDelivery[is_rcb_batting] = TRUE(),
+    FactDelivery[phase] = "Middle"
+)
+
+RCB Death Overs Runs =
+CALCULATE(
+    SUM(FactDelivery[runs_total]),
+    FactDelivery[is_rcb_batting] = TRUE(),
+    FactDelivery[phase] = "Death"
+)
+
+RCB Powerplay Legal Balls =
+CALCULATE(
+    COUNTROWS(FactDelivery),
+    FactDelivery[is_rcb_batting] = TRUE(),
+    FactDelivery[phase] = "Powerplay",
+    FactDelivery[wide] = 0,
+    FactDelivery[noball] = 0
+)
+
+RCB Powerplay Run Rate =
+DIVIDE([RCB Powerplay Runs] * 6, [RCB Powerplay Legal Balls])
+
+RCB Match Count =
+DISTINCTCOUNT(DimMatch_RCB[match_key])
+
+RCB Match Results Available =
+CALCULATE(
+    COUNTROWS(DimMatch_RCB),
+    DimMatch_RCB[winner] <> BLANK()
+)
+
+RCB Match Wins =
+CALCULATE(
+    COUNTROWS(DimMatch_RCB),
+    DimMatch_RCB[winner] = "Royal Challengers Bengaluru"
+)
+
+RCB Win % (Known Results) =
+DIVIDE([RCB Match Wins], [RCB Match Results Available])
 
 -- Partnership table measures (FactPartnership_RCB imported as FactPartnership).
 RCB Partnership Runs =
