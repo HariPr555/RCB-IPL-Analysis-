@@ -17,7 +17,6 @@ OUT = ROOT / "data" / "generated"
 OUT.mkdir(parents=True, exist_ok=True)
 RCB = {"royal challengers bengaluru", "royal challengers bangalore", "rcb"}
 CRICSHEET = "https://cricsheet.org/downloads/ipl_json.zip"
-CSV_2026 = "https://raw.githubusercontent.com/heisenricher/IPL-2026-BALL-BY-BALL-DATA-/main/ipl_2026_ball_by_ball.csv"
 TIMEOUT = 120
 
 def get(url: str, expect_zip: bool = False) -> bytes:
@@ -70,7 +69,7 @@ def parse_cricsheet(blob: bytes):
             dates = info.get("dates") or []
             season = int(str(info.get("season", str(dates[0])[:4] if dates else "0"))[:4])
             teams = info.get("teams") or []
-            if season != 2025 or info.get("gender") != "male" or not any(is_rcb(t) for t in teams):
+            if season not in (2025, 2026) or info.get("gender") != "male" or not any(is_rcb(t) for t in teams):
                 continue
             match_id = str(info.get("registry", {}).get("people", {}).get("__match_id__", Path(filename).stem))
             # File stem is a stable source identifier; event match numbers can repeat by season.
@@ -78,7 +77,7 @@ def parse_cricsheet(blob: bytes):
             toss, outcome = info.get("toss", {}), info.get("outcome", {})
             by = outcome.get("by", {})
             match_rows.append({
-                "season": 2025, "match_id": match_id, "match_date": str(dates[0]) if dates else "",
+                "season": season, "match_id": match_id, "match_date": str(dates[0]) if dates else "",
                 "venue": info.get("venue", ""), "city": info.get("city", ""),
                 "team1": teams[0] if len(teams)>0 else "", "team2": teams[1] if len(teams)>1 else "",
                 "toss_winner": toss.get("winner", ""), "toss_decision": toss.get("decision", ""),
@@ -487,15 +486,14 @@ def build_partnerships(deliveries: pd.DataFrame):
     return pd.DataFrame(rows)
 
 def main():
-    print("Downloading Cricsheet IPL JSON...")
-    d25, m25 = parse_cricsheet(get(CRICSHEET, expect_zip=True))
-    print(f"Cricsheet RCB deliveries: {len(d25):,}; matches: {len(m25):,}")
-    print("Downloading 2026 community CSV...")
-    d26 = parse_2026_csv(get(CSV_2026))
-    d26 = d26[d26.batting_team.map(is_rcb) | d26.bowling_team.map(is_rcb)].copy()
-    print(f"2026 RCB deliveries: {len(d26):,}")
-
-    d = pd.concat([d25, d26], ignore_index=True, sort=False)
+    print("Downloading Cricsheet IPL JSON archive for 2025 and 2026...")
+    d, match_data = parse_cricsheet(get(CRICSHEET, expect_zip=True))
+    if d.empty or match_data.empty:
+        raise RuntimeError("Cricsheet archive returned no RCB matches for seasons 2025-2026.")
+    print(f"Cricsheet RCB deliveries: {len(d):,}; matches: {len(match_data):,}")
+    season_counts = d.groupby("season").agg(deliveries=("match_id","size"), matches=("match_id","nunique"))
+    print("Season coverage from Cricsheet:")
+    print(season_counts.to_string())
     d, alias_map = apply_player_aliases(d)
     players, teams, alias_review = build_dimensions(d, alias_map)
     player_id_map = dict(zip(players.player_name, players.player_id))
@@ -532,29 +530,17 @@ def main():
     team["batting_team_id"] = team.batting_team.map(team_id_map)
     team["bowling_team_id"] = team.bowling_team.map(team_id_map)
 
-    # Conformed match key across both source formats and a shared calendar dimension.
-    m25_out = m25.copy()
-    m25_out["match_key"] = m25_out.season.astype(str) + "-" + m25_out.match_id.astype(str)
-    m26 = d26.groupby("match_id", dropna=False).agg(
-        season=("season","first"), match_date=("match_date","first"), venue=("venue","first"),
-        teams_observed=("batting_team", lambda x: "|".join(sorted(set(x.dropna().astype(str))))),
-        source_name=("source_name","first"), data_status=("data_status","first")
-    ).reset_index()
-    m26["match_key"] = m26.season.astype(str) + "-" + m26.match_id.astype(str)
-    for col in ["city","team1","team2","toss_winner","toss_decision","winner","result_type","result_margin","player_of_match"]:
-        if col not in m26.columns:
-            m26[col] = ""
-    if "teams_observed" not in m25_out.columns:
-        m25_out["teams_observed"] = m25_out.team1.astype(str) + "|" + m25_out.team2.astype(str)
+    # One consistent Cricsheet source and match dimension for both seasons.
+    dim_match = match_data.copy()
+    dim_match["match_key"] = dim_match.season.astype(str) + "-" + dim_match.match_id.astype(str)
+    dim_match["teams_observed"] = dim_match.team1.astype(str) + "|" + dim_match.team2.astype(str)
     match_cols = ["match_key","season","match_id","match_date","venue","city","team1","team2",
                   "teams_observed","toss_winner","toss_decision","winner","result_type","result_margin",
                   "player_of_match","source_name","data_status"]
     for col in match_cols:
-        if col not in m25_out.columns:
-            m25_out[col] = ""
-        if col not in m26.columns:
-            m26[col] = ""
-    dim_match = pd.concat([m25_out[match_cols], m26[match_cols]], ignore_index=True, sort=False)
+        if col not in dim_match.columns:
+            dim_match[col] = ""
+    dim_match = dim_match[match_cols]
     parsed_dates = pd.to_datetime(dim_match.match_date, errors="coerce")
     dim_match["date_key"] = parsed_dates.dt.strftime("%Y%m%d")
     date_frame = pd.DataFrame({"full_date": parsed_dates.dropna().dt.normalize().drop_duplicates()})
@@ -587,8 +573,8 @@ def main():
     partnerships = attach_match_keys(partnerships)
 
     d.to_csv(OUT/"FactDelivery_RCB.csv", index=False)
-    m25_out.to_csv(OUT/"DimMatch_2025.csv", index=False)
-    m26.to_csv(OUT/"DimMatch_2026_community.csv", index=False)
+    dim_match[dim_match.season == 2025].to_csv(OUT/"DimMatch_2025.csv", index=False)
+    dim_match[dim_match.season == 2026].to_csv(OUT/"DimMatch_2026.csv", index=False)
     dim_match.to_csv(OUT/"DimMatch_RCB.csv", index=False)
     date_frame.to_csv(OUT/"DimDate.csv", index=False)
     batting.to_csv(OUT/"FactBattingInnings_RCB.csv", index=False)
@@ -600,13 +586,15 @@ def main():
     teams.to_csv(OUT/"DimTeam.csv", index=False)
     partnerships.to_csv(OUT/"FactPartnership_RCB.csv", index=False)
 
-    quality = pd.DataFrame([
-        {"season":2025,"source_name":"Cricsheet IPL JSON","records_loaded":len(d25),"matches_loaded":len(m25),
-         "status":"PRIMARY_OPEN_DATA_PARSED","notes":"Reconcile against official scorecards; Cricsheet attribution and license apply."},
-        {"season":2026,"source_name":"IPL 2026 community CSV","records_loaded":len(d26),
-         "matches_loaded":d26.match_id.nunique(),"status":"COMMUNITY_CSV_UNVERIFIED",
-         "notes":"Schema and cumulative innings scores reconciled internally; independent official scorecard verification remains outstanding."}
-    ])
+    quality_rows = []
+    for season, group in d.groupby("season"):
+        quality_rows.append({
+            "season": int(season), "source_name": "Cricsheet IPL JSON",
+            "records_loaded": len(group), "matches_loaded": int(group.match_id.nunique()),
+            "status": "PRIMARY_OPEN_DATA_PARSED",
+            "notes": "Cricsheet structured ball-by-ball JSON; independently compare match and player scorecards before claiming official-scorecard verification."
+        })
+    quality = pd.DataFrame(quality_rows)
     quality.to_csv(OUT/"DataQuality.csv", index=False)
 
     availability_rows = []
