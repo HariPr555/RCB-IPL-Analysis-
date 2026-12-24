@@ -89,7 +89,7 @@ def parse_cricsheet(blob: bytes):
                             "wicket_type": "|".join(w.get("kind", "") for w in wickets),
                             "dismissed_player": "|".join(w.get("player_out", "") for w in wickets),
                             "fielder": "|".join(fielders), "source_name": "Cricsheet IPL JSON",
-                            "data_status": "PRIMARY_OPEN_DATA_PARSED"
+                            "data_status": "PRIMARY_OPEN_DATA_PARSED", "source_team_score": ""
                         })
     return pd.DataFrame(delivery_rows), pd.DataFrame(match_rows)
 
@@ -123,7 +123,8 @@ def parse_2026_csv(blob: bytes):
         "wicket_type": df.get("wicket_type", pd.Series("", index=df.index)).fillna(""),
         "dismissed_player": df.get("player_dismissed", pd.Series("", index=df.index)).fillna(""),
         "fielder": "", "source_name": "IPL 2026 community CSV",
-        "data_status": "COMMUNITY_CSV_UNVERIFIED"
+        "data_status": "COMMUNITY_CSV_UNVERIFIED",
+        "source_team_score": df.get("team_score", pd.Series("", index=df.index)).fillna("").astype(str)
     })
     out["runs_total"] = out["runs_batter"] + out["extras"]
     second_type = df.get("other_wicket_type", pd.Series("", index=df.index)).fillna("").astype(str)
@@ -196,6 +197,52 @@ def build_validation(deliveries: pd.DataFrame, team_innings: pd.DataFrame):
         rows.append({"season": int(season), "check": "innings_totals_derived",
                      "value": int(len(group)), "expected": "delivery-row aggregation",
                      "status": "PASS" if group.total_runs.notna().all() else "REVIEW"})
+
+    # Reconcile the final cumulative source score in each 2026 innings with
+    # totals independently re-derived from the delivery rows. tail(1) preserves
+    # the original CSV row order, which matters for repeated over.ball labels.
+    if "source_team_score" in deliveries.columns:
+        source = deliveries[deliveries.season == 2026].copy()
+        if not source.empty:
+            source["source_team_score"] = source.source_team_score.fillna("").astype(str).str.strip()
+            final_rows = source.groupby(
+                ["match_id", "innings", "batting_team"], sort=False, dropna=False
+            ).tail(1).copy()
+            final_rows["parsed_runs"] = pd.to_numeric(
+                final_rows.source_team_score.str.extract(r"^(\\d+)/(\\d+)$")[0],
+                errors="coerce"
+            )
+            final_rows["parsed_wickets"] = pd.to_numeric(
+                final_rows.source_team_score.str.extract(r"^(\\d+)/(\\d+)$")[1],
+                errors="coerce"
+            )
+            derived = source.groupby(
+                ["match_id", "innings", "batting_team"], sort=False, dropna=False
+            ).agg(
+                derived_runs=("runs_total", "sum"),
+                derived_wickets=("wicket_flag", "sum")
+            ).reset_index()
+            compare = final_rows.merge(
+                derived, on=["match_id", "innings", "batting_team"], how="left"
+            )
+            parse_ok = compare.parsed_runs.notna() & compare.parsed_wickets.notna()
+            score_ok = (
+                parse_ok
+                & (compare.parsed_runs == compare.derived_runs)
+                & (compare.parsed_wickets == compare.derived_wickets)
+            )
+            rows.append({
+                "season": 2026, "check": "source_cumulative_score_reconciliation",
+                "value": int(score_ok.sum()),
+                "expected": int(len(compare)),
+                "status": "PASS" if bool(score_ok.all()) else "REVIEW"
+            })
+            rows.append({
+                "season": 2026, "check": "source_cumulative_score_unparsed",
+                "value": int((~parse_ok).sum()),
+                "expected": 0,
+                "status": "PASS" if bool(parse_ok.all()) else "REVIEW"
+            })
     return pd.DataFrame(rows)
 
 
