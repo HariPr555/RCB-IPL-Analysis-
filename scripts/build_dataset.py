@@ -126,7 +126,13 @@ def parse_2026_csv(blob: bytes):
         "data_status": "COMMUNITY_CSV_UNVERIFIED"
     })
     out["runs_total"] = out["runs_batter"] + out["extras"]
-    out["wicket_flag"] = out["wicket_type"].astype(str).str.strip().ne("").astype(int)
+    second_type = df.get("other_wicket_type", pd.Series("", index=df.index)).fillna("").astype(str)
+    second_player = df.get("other_player_dismissed", pd.Series("", index=df.index)).fillna("").astype(str)
+    has_first = out["wicket_type"].astype(str).str.strip().ne("")
+    has_second = second_type.str.strip().ne("")
+    out["wicket_type"] = out["wicket_type"].astype(str).where(~has_second, out["wicket_type"].astype(str) + "|" + second_type)
+    out["dismissed_player"] = out["dismissed_player"].where(~has_second, out["dismissed_player"] + "|" + second_player)
+    out["wicket_flag"] = has_first.astype(int) + has_second.astype(int)
     return out
 
 def build_aggregates(deliveries: pd.DataFrame):
@@ -152,7 +158,7 @@ def build_aggregates(deliveries: pd.DataFrame):
     bowl["legal_ball"] = ((bowl.wide == 0) & (bowl.noball == 0)).astype(int)
     bowl["bowler_runs"] = bowl.runs_total - bowl.bye - bowl.legbye
     valid_wickets = {"bowled","caught","caught and bowled","lbw","stumped","hit wicket"}
-    bowl["bowler_wicket"] = bowl.wicket_type.astype(str).str.lower().isin(valid_wickets).astype(int)
+    bowl["bowler_wicket"] = bowl.wicket_type.astype(str).str.lower().str.split("|").apply(lambda kinds: sum(k in valid_wickets for k in kinds))
     bowling = bowl.groupby(["season","match_id","innings","bowler"], dropna=False).agg(
         legal_balls=("legal_ball","sum"), runs_conceded=("bowler_runs","sum"),
         wickets=("bowler_wicket","sum")
@@ -174,6 +180,25 @@ def build_aggregates(deliveries: pd.DataFrame):
     wickets = d[d.wicket_flag > 0][["season","match_id","match_date","innings","over_number","ball_in_over","batter","dismissed_player","wicket_type","fielder","source_name","data_status"]].copy()
     return batting, bowling, team, wickets
 
+def build_validation(deliveries: pd.DataFrame, team_innings: pd.DataFrame):
+    """Structural checks only; these do not constitute official scorecard verification."""
+    rows = []
+    for season, group in deliveries.groupby("season"):
+        checks = [
+            ("duplicate_delivery_keys", int(group.duplicated(["match_id","innings","delivery_number"]).sum()), 0),
+            ("negative_runs", int((pd.to_numeric(group.runs_total, errors="coerce") < 0).sum()), 0),
+            ("missing_match_id", int(group.match_id.isna().sum()), 0),
+        ]
+        for name, value, expected in checks:
+            rows.append({"season": int(season), "check": name, "value": value,
+                         "expected": expected, "status": "PASS" if value == expected else "REVIEW"})
+    for season, group in team_innings.groupby("season"):
+        rows.append({"season": int(season), "check": "innings_totals_derived",
+                     "value": int(len(group)), "expected": "delivery-row aggregation",
+                     "status": "PASS" if group.total_runs.notna().all() else "REVIEW"})
+    return pd.DataFrame(rows)
+
+
 def main():
     print("Downloading Cricsheet IPL JSON...")
     d25, m25 = parse_cricsheet(get(CRICSHEET))
@@ -190,6 +215,12 @@ def main():
     batting, bowling, team, wickets = build_aggregates(d)
     d.to_csv(OUT/"FactDelivery_RCB.csv", index=False)
     m25.to_csv(OUT/"DimMatch_2025.csv", index=False)
+    m26 = d26.groupby("match_id", dropna=False).agg(
+        season=("season","first"), match_date=("match_date","first"), venue=("venue","first"),
+        teams=("batting_team", lambda x: "|".join(sorted(set(x.dropna().astype(str))))),
+        source_name=("source_name","first"), data_status=("data_status","first")
+    ).reset_index()
+    m26.to_csv(OUT/"DimMatch_2026_community.csv", index=False)
     batting.to_csv(OUT/"FactBattingInnings_RCB.csv", index=False)
     bowling.to_csv(OUT/"FactBowlingInnings_RCB.csv", index=False)
     team.to_csv(OUT/"FactTeamInnings_RCB.csv", index=False)
@@ -202,8 +233,9 @@ def main():
          "notes":"Schema checked against source README; verify each match and innings total against official scorecards."}
     ])
     quality.to_csv(OUT/"DataQuality.csv", index=False)
+    build_validation(d, team).to_csv(OUT/"ValidationChecks.csv", index=False)
     print("Build complete:", OUT)
-    print("NOTE: 2026 is not independently verified. Partnerships and player/team dimensions are not generated yet.")
+    print("NOTE: 2026 is not independently verified. Structural checks are not scorecard reconciliation. Partnerships and player/team dimensions are not generated yet.")
 
 if __name__ == "__main__":
     main()
