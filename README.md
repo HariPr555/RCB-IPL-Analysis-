@@ -9,19 +9,19 @@ python -m pip install -r requirements.txt
 python scripts/build_dataset.py
 ```
 
-The pipeline downloads Cricsheet IPL JSON for 2025 and a community-maintained CSV for 2026, filters RCB matches, normalizes deliveries, and writes outputs to `data/generated/`. Cricsheet downloads are checked for valid ZIP bytes and retried with browser-like request headers; an anti-bot response fails with a diagnostic rather than being parsed as ZIP data.
+The pipeline downloads the Cricsheet IPL JSON archive for both 2025 and 2026, filters RCB matches, normalizes deliveries, and writes outputs to `data/generated/`. The previously used 2026 community CSV is quarantined after an official-final player-scorecard mismatch and is no longer ingested. Cricsheet downloads are checked for valid ZIP bytes and retried with browser-like request headers; an anti-bot response fails with a diagnostic rather than being parsed as ZIP data.
 
 ## Latest successful build
 
-GitHub Actions run [51596250234](https://github.com/HariPr555/RCB-IPL-Analysis-/actions/runs/51596250234) completed successfully after adding longer Cricsheet download retries and serialized build settings. The generated artifact contains:
+The most recent validated artifact will be linked here after the Cricsheet-only rebuild succeeds. Earlier builds used the now-quarantined 2026 community CSV and must not be used for final player-performance analysis.
 
-- 7,208 delivery rows across 31 RCB matches: 3,450 deliveries / 15 matches in 2025 and 3,758 deliveries / 16 matches in 2026.
+- Delivery and match counts for both seasons are regenerated from Cricsheet and will be reported from the latest successful artifact.
 - 221 batting innings player records, 178 bowling innings player records, 62 team innings, 367 wicket events and 191 RCB partnership stands.
 - 193 canonical player dimension rows from 200 distinct source labels; 17 explicit alias mappings and 183 labels retained for review.
 - 10 team dimension rows, 31 match rows and 31 date rows.
 - 45 automated validation rows, all PASS. These include batting/bowling aggregate reconciliation, partnership totals, wicket-event counts, foreign-key completeness and dimension-key uniqueness.
-- Partnership runs match all 31 RCB batting innings (15/15 in 2025 and 16/16 in 2026); no partnership continuity warnings.
-- 2026 source cumulative scores reconcile for 32/32 innings. This is internal consistency against the same community file, not independent official scorecard verification.
+- Partnership totals and player aggregates are rebuilt from Cricsheet for both seasons, then checked by the validation suite.
+- Community-source cumulative-score checks are retired; Cricsheet is now the single primary source for both seasons.
 - Official scorecard review templates contain 62 innings rows and 399 player batting/bowling rows, all marked `PENDING_OFFICIAL_SCORECARD`.
 
 ## Official scorecard reference tracking
@@ -43,7 +43,7 @@ GitHub Actions run [51596250234](https://github.com/HariPr555/RCB-IPL-Analysis-/
 Player alias overrides are maintained in `data/mappings/player_aliases.csv`. Only explicit entries are merged. Other labels remain separate and appear as `UNMAPPED_REVIEW`; do not merge names based only on initials or similarity. Player and team IDs are deterministic hashes of canonical labels.
 
 
-**Critical 2026 validation finding:** the official IPLT20 final scorecard (31 May 2026) confirms GT 155/8 and RCB 161/5, matching the community file's innings totals, but the RCB batting player figures do not match: for example, official Virat Kohli 75 off 42 versus community-source 6 off 9; official innings length 18.0 overs versus source-derived 17.2. This proves team-total reconciliation alone is insufficient. The final is marked `RECONCILIATION_FAILED` in the reference register, with row-level differences in `data/verified/official_scorecard_discrepancies.csv`. Treat 2026 player batting aggregates and over-based rates as untrusted until the source is corrected or independently rebuilt.
+**Critical 2026 validation finding:** the old community CSV failed the official IPLT20 Final comparison: Virat Kohli was 75 off 42 in the official scorecard versus 6 off 9 in that CSV, and the source-derived innings length was 17.2 overs versus the official 18.0. The source is now quarantined and excluded from the current pipeline. Row-level historical differences remain in `data/verified/official_scorecard_discrepancies.csv`. The replacement Cricsheet 2026 data must still be reconciled against the official scorecard before it is called verified.
 
 ## Power BI
 
@@ -51,10 +51,8 @@ Import the generated CSVs and follow `powerbi/PowerBI_Model_Guide.md` for star-s
 
 ## Data trust and limitations
 
-- 2025 is `PRIMARY_OPEN_DATA_PARSED` from Cricsheet structured JSON; it is not yet independently official-scorecard verified.
-- 2026 is `COMMUNITY_CSV_UNVERIFIED`. Internal cumulative-score and player-aggregate checks pass, but independent official scorecard verification remains outstanding.
-- The latest availability register shows 2025 non-boundary flags for 100% of delivery rows; the 2026 community source has 0% coverage for this field. Boundary metrics exclude records where the flag is unavailable.
-- The 2025 source has match winner metadata for all 15 RCB matches and fielder names for 135 of 176 wicket events. The 2026 source currently has no match winner or fielder-name fields.
+- Both 2025 and 2026 are `PRIMARY_OPEN_DATA_PARSED` from Cricsheet structured JSON; neither season is independently official-scorecard verified until scorecard reconciliation is completed.
+- Field availability, match results, toss details and fielder names are now derived from the same Cricsheet archive for both seasons; consult the regenerated `FieldAvailability.csv` for actual coverage.
 - Ball speed, wagon wheels, pitch maps and fielding coordinates are absent from the selected sources and are not fabricated.
 - Batting balls faced exclude wides and include no-balls. Bowler runs exclude byes, leg-byes and penalty runs. Bowler wickets exclude run-outs and other non-bowler dismissals.
 - Blank means unavailable, not zero. Preserve `source_name` and `data_status` in every report.
@@ -64,6 +62,5 @@ Import the generated CSVs and follow `powerbi/PowerBI_Model_Guide.md` for star-s
 1. Cricsheet downloads: https://cricsheet.org/downloads/
 2. Cricsheet JSON format: https://cricsheet.org/format/json/
 3. Cricsheet match data and licence: https://cricsheet.org/matches/
-4. 2026 community dataset: https://github.com/heisenricher/IPL-2026-BALL-BY-BALL-DATA-/
 
-Cricsheet data requires attribution under its published licence. Check the community repository's licence before redistributing its data. See `source_manifest.csv` for ingestion and verification status of all listed sources.
+Cricsheet data requires attribution under its published licence. See `source_manifest.csv` for ingestion, quarantine and verification status of all listed sources.
