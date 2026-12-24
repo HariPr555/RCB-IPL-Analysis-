@@ -33,10 +33,12 @@ Use single-direction, one-to-many relationships from dimensions to facts. Do not
 | DimPlayer[player_id] | FactBowlingInnings[player_id] | 1:* bowler |
 | DimPlayer[player_id] | FactPartnership[batter_1_id] | 1:* batter 1 |
 | DimPlayer[player_id] | FactPartnership[batter_2_id] | Role-playing copy for batter 2 |
+| DimPlayer[player_id] | FactWicket[dismissed_player_id] | Role-playing copy for dismissed player |
 | DimPlayer[player_id] | FactDelivery[batter_id] | Role-playing copy |
 | DimPlayer[player_id] | FactDelivery[bowler_id] | Role-playing copy |
 | DimTeam[team_id] | FactTeamInnings[batting_team_id] | 1:* batting team |
 | DimTeam[team_id] | FactTeamInnings[bowling_team_id] | Role-playing copy |
+| DimTeam[team_id] | Player, bowling, wicket and partnership fact team IDs | Role-playing copies for batting/bowling team |
 | DimTeam[team_id] | FactDelivery[batting_team_id] | Role-playing copy |
 | DimTeam[team_id] | FactDelivery[bowling_team_id] | Role-playing copy |
 
@@ -60,9 +62,9 @@ For multiple player/team roles, duplicate the dimension in Power Query (for exam
 - Bowler runs conceded exclude byes, leg-byes and penalty runs.
 - Bowler wickets exclude run-outs and other non-bowler dismissals.
 - Dot-ball percentage excludes wides from both numerator and denominator.
-- Boundary metrics must filter to `non_boundary_available = TRUE` and `non_boundary = FALSE`. The 2026 community source currently lacks this field, so its boundary coverage should show as unavailable rather than zero.
+- Boundary metrics must filter to `non_boundary_available = TRUE` and `non_boundary = FALSE`. The 2026 community source currently lacks this field, so its boundary coverage should show as unavailable rather than zero. Cricsheet's `actual_delivery` label is retained separately from the unique delivery row sequence.
 - Match win percentage must use only matches with a known winner. The 2026 source does not currently provide match result metadata in this pipeline.
-- Use `FieldAvailability` to explain unavailable fields. Never interpret missing as zero.
+- Use `FieldAvailability` to explain unavailable fields; check its `record_grain` before interpreting coverage percentages. Never interpret missing as zero.
 - Keep source and data status visible, especially when comparing 2025 Cricsheet data with 2026 community data.
 
 ## 5. Validation before publication
