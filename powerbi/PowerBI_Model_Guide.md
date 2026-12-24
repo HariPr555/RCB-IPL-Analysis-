@@ -23,7 +23,6 @@ Import the generated CSVs from the same `data/generated` folder. For a faster se
 | ScorecardReconciliation.csv | ScorecardReconciliation |
 | PlayerScorecardReconciliation.csv | PlayerScorecardReconciliation |
 | OfficialScorecardValidation.csv | OfficialScorecardValidation |
-| OfficialBowlingScorecardValidation.csv | OfficialBowlingScorecardValidation |
 
 ## 2. Relationships
 
