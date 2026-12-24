@@ -13,7 +13,7 @@ The pipeline downloads Cricsheet IPL JSON for 2025 and a community-maintained CS
 
 ## Generated tables
 
-- `FactDelivery_RCB.csv` — delivery grain, player/team IDs, phase, RCB batting/bowling flags and source status.
+- `FactDelivery_RCB.csv` — delivery grain, actual-delivery label, player/team IDs, phase, RCB batting/bowling flags and source status.
 - `FactBattingInnings_RCB.csv` — RCB batter aggregates by innings, including stable player IDs.
 - `FactBowlingInnings_RCB.csv` — RCB bowling aggregates by innings, including stable player IDs.
 - `FactTeamInnings_RCB.csv` — innings totals, wickets, legal balls and run rate for both sides in RCB matches.
@@ -26,7 +26,7 @@ The pipeline downloads Cricsheet IPL JSON for 2025 and a community-maintained CS
 - `DimTeam.csv` — team names and deterministic IDs.
 - `DimMatch_RCB.csv` — conformed match dimension with season-qualified match key and date key.
 - `DimDate.csv` — calendar dimension.
-- `DataQuality.csv`, `ValidationChecks.csv` and `FieldAvailability.csv` — source status, automated checks and field-level coverage.
+- `DataQuality.csv`, `ValidationChecks.csv` and `FieldAvailability.csv` — source status, automated checks and field-level coverage (coverage denominators are labelled by record grain).
 
 Player alias overrides are maintained in `data/mappings/player_aliases.csv`. Only explicit entries are merged. Other labels remain separate and appear as `UNMAPPED_REVIEW`; do not merge names based only on initials or similarity. Player and team IDs are deterministic hashes of canonical labels, so they remain stable as new names are added.
 
@@ -46,7 +46,7 @@ Keep `FactDelivery_RCB` at delivery grain; do not directly join fact tables to o
 - 2026 is `COMMUNITY_CSV_UNVERIFIED`. Its source cumulative score fields matched project-derived runs and wickets in the prior inspected artifact, but that is internal reconciliation against the same community file, not independent official verification.
 - Partnership runs matched RCB innings totals and continuity checks passed in the prior inspected artifact. Re-run these checks after every pipeline change; individual stands still need independent scorecard validation.
 - Batting balls faced exclude wides and include no-balls. Bowler runs exclude byes, leg-byes and penalty runs. Bowler wickets exclude run-outs and other non-bowler dismissals.
-- Ball speed, wagon wheels, pitch maps and fielding coordinates are absent from the current sources and are not fabricated.
+- The Cricsheet source provides an `actual_delivery` label and a `non_boundary` flag; the 2026 community CSV currently lacks the non-boundary flag, so 2026 boundary metrics are explicitly unavailable. Ball speed, wagon wheels, pitch maps and fielding coordinates are absent from the current sources and are not fabricated.
 - Blank means unavailable, not zero. Do not treat a missing field as a zero.
 
 ## Sources and attribution
