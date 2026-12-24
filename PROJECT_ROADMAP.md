@@ -9,6 +9,8 @@
 - [x] Create deterministic player/team keys, conformed match keys and a date dimension.
 - [x] Add explicit player alias overrides and a review register for unmapped source labels.
 - [x] Add field-level availability with record-grain-aware coverage.
+- [x] Generate innings-level and player-level official scorecard reconciliation templates.
+- [x] Validate player/team/match foreign keys and dimension key uniqueness.
 - [x] Publish generated tables as a GitHub Actions artifact.
 
 ## Phase 2 — Automated internal validation
