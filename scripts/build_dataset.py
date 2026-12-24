@@ -423,8 +423,8 @@ def main():
     d["is_rcb_bowling"] = d.bowling_team.map(is_rcb)
     d["phase"] = pd.cut(pd.to_numeric(d.over_number, errors="coerce"), [-1,5,14,19],
                         labels=["Powerplay","Middle","Death"]).astype("string").fillna("Other")
-    batting, bowling, team, wickets = build_aggregates(d)
-    d, alias_map = apply_player_aliases(d)\n    batting, bowling, team, wickets = build_aggregates(d)\n    players, teams, alias_review = build_dimensions(d, alias_map)
+    d, alias_map = apply_player_aliases(d)
+    batting, bowling, team, wickets = build_aggregates(d)\n    players, teams, alias_review = build_dimensions(d, alias_map)
     partnerships = build_partnerships(d)
     d.to_csv(OUT/"FactDelivery_RCB.csv", index=False)
     m25.to_csv(OUT/"DimMatch_2025.csv", index=False)
@@ -438,7 +438,8 @@ def main():
     bowling.to_csv(OUT/"FactBowlingInnings_RCB.csv", index=False)
     team.to_csv(OUT/"FactTeamInnings_RCB.csv", index=False)
     wickets.to_csv(OUT/"FactWicket_RCB.csv", index=False)
-    players.to_csv(OUT/"DimPlayer.csv", index=False)\n    alias_review.to_csv(OUT/"PlayerAliasReview.csv", index=False)
+    players.to_csv(OUT/"DimPlayer.csv", index=False)
+    alias_review.to_csv(OUT/"PlayerAliasReview.csv", index=False)
     teams.to_csv(OUT/"DimTeam.csv", index=False)
     partnerships.to_csv(OUT/"FactPartnership_RCB.csv", index=False)
     quality = pd.DataFrame([
@@ -451,7 +452,7 @@ def main():
     quality.to_csv(OUT/"DataQuality.csv", index=False)
     build_validation(d, team, partnerships).to_csv(OUT/"ValidationChecks.csv", index=False)
     print("Build complete:", OUT)
-    print("NOTE: 2026 is community-sourced and not independently verified. Internal checks do not replace official scorecard verification. Player IDs are build-local source-label keys; alias resolution is not implemented.")
+    print("NOTE: 2026 is community-sourced and not independently verified. Internal checks do not replace official scorecard verification. Player IDs are deterministic from canonical names; only explicit mappings are merged, and unmapped labels remain in PlayerAliasReview.csv.")
 
 if __name__ == "__main__":
     main()
