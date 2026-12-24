@@ -22,6 +22,7 @@ Required report tables:
 - `ScorecardReconciliation.csv`
 - `PlayerScorecardReconciliation.csv`
 - `OfficialScorecardValidation.csv`
+- `official_bowling_scorecard_validation.csv` (manual official bowling comparison ledger)
 
 Do not import the separate `DimMatch_2025.csv` and `DimMatch_2026.csv` as additional active match dimensions if using the combined `DimMatch_RCB.csv`.
 
@@ -84,8 +85,10 @@ Current dataset checkpoint:
 - 7,217 delivery rows across 31 RCB matches: 2025 = 3,450 / 15 matches; 2026 = 3,767 / 16 matches.
 - 43/43 automated validation checks passed.
 - 165 source player labels remain unmapped and should remain separate pending review.
-- Official scorecard reference register has 4 references for 2025 and 9 for 2026; most are not reconciled.
-- The 2026 Final is partially reconciled: innings totals and seven RCB batter run/ball rows match; GT batter rows and RCB bowling figures remain unchecked.
+- Official scorecard reference register has 4 references for 2025 and 9 for 2026; three matches have partial reconciliation.
+- 2025 Match 1: innings totals and five RCB batter run/ball rows match; remaining player rows are pending.
+- 2025 Match 20: innings totals and five RCB bowling overs/runs-conceded/wickets match; batting player rows are pending.
+- 2026 Final: innings totals and seven RCB batter run/ball rows match; GT batting rows and RCB bowling figures remain unchecked.
 - Ball speed, wagon wheel, pitch maps and fielding coordinates are unavailable.
 
 ## 7. Release sign-off
