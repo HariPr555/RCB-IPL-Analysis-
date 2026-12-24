@@ -7,7 +7,7 @@ The 2025 source is Cricsheet. The 2026 CSV is community-maintained and remains
 COMMUNITY_CSV_UNVERIFIED until independently reconciled with official scorecards.
 """
 from __future__ import annotations
-import io, json, re, zipfile
+import hashlib, io, json, re, time, zipfile
 from pathlib import Path
 import requests
 import pandas as pd
@@ -20,10 +20,32 @@ CRICSHEET = "https://cricsheet.org/downloads/ipl_json.zip"
 CSV_2026 = "https://raw.githubusercontent.com/heisenricher/IPL-2026-BALL-BY-BALL-DATA-/main/ipl_2026_ball_by_ball.csv"
 TIMEOUT = 120
 
-def get(url: str) -> bytes:
-    response = requests.get(url, timeout=TIMEOUT)
-    response.raise_for_status()
-    return response.content
+def get(url: str, expect_zip: bool = False) -> bytes:
+    """Download with browser-like headers and validate payloads (Cricsheet may challenge generic clients)."""
+    headers = {
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
+        "Accept": "application/zip,application/octet-stream,text/csv,*/*",
+        "Referer": "https://cricsheet.org/downloads/"
+    }
+    last_error = None
+    for attempt in range(1, 4):
+        try:
+            response = requests.get(url, headers=headers, timeout=TIMEOUT)
+            response.raise_for_status()
+            payload = response.content
+            if expect_zip and not payload.startswith(b"PK\\x03\\x04"):
+                preview = payload[:160].decode("utf-8", errors="replace").replace("\\n", " ")
+                raise RuntimeError(
+                    "Cricsheet did not return a ZIP archive (possible anti-bot challenge). "
+                    f"HTTP {response.status_code}; content-type={response.headers.get('Content-Type')}; "
+                    f"body preview={preview!r}"
+                )
+            return payload
+        except Exception as exc:
+            last_error = exc
+            if attempt < 3:
+                time.sleep(attempt * 2)
+    raise RuntimeError(f"Download failed after 3 attempts for {url}: {last_error}") from last_error
 
 def is_rcb(value) -> bool:
     return str(value or "").strip().lower() in RCB
@@ -259,33 +281,75 @@ def build_validation(deliveries: pd.DataFrame, team_innings: pd.DataFrame, partn
 
 
 
-def build_dimensions(deliveries: pd.DataFrame):
-    """Create conformed player/team dimensions; names are source labels, not alias-resolved identities."""
-    player_rows = []
-    player_cols = ["batter", "non_striker", "bowler", "dismissed_player"]
-    for col in player_cols:
-        if col not in deliveries.columns:
-            continue
-        values = deliveries[col].fillna("").astype(str)
-        if col == "dismissed_player":
-            values = values.str.split("|").explode()
-        for name in values:
-            name = str(name).strip()
-            if name:
-                player_rows.append({"player_name": name, "role_seen": col})
-    players = pd.DataFrame(player_rows).drop_duplicates()
-    if players.empty:
-        players = pd.DataFrame(columns=["player_name", "player_id", "roles_observed"])
-    else:
-        roles = players.groupby("player_name")["role_seen"].agg(lambda x: "|".join(sorted(set(x))))
-        players = roles.reset_index(name="roles_observed").sort_values("player_name").reset_index(drop=True)
-        players.insert(0, "player_id", ["P" + str(i).zfill(4) for i in range(1, len(players)+1)])
+def norm_name(value):
+    return re.sub(r"\\s+", " ", str(value or "").strip()).casefold()
 
+
+def apply_player_aliases(deliveries: pd.DataFrame):
+    """Preserve raw source labels and apply only explicit, reviewable alias mappings."""
+    alias_path = ROOT / "data" / "mappings" / "player_aliases.csv"
+    aliases = pd.read_csv(alias_path).fillna("")
+    alias_map = {
+        norm_name(row.source_player_name): str(row.canonical_player_name).strip()
+        for row in aliases.itertuples(index=False)
+        if str(row.source_player_name).strip() and str(row.canonical_player_name).strip()
+    }
+    d = deliveries.copy()
+    for col in ["batter", "non_striker", "bowler"]:
+        d[col + "_source"] = d[col].fillna("").astype(str)
+        d[col] = d[col + "_source"].map(lambda name: alias_map.get(norm_name(name), name))
+    d["dismissed_player_source"] = d["dismissed_player"].fillna("").astype(str)
+    d["dismissed_player"] = d["dismissed_player_source"].map(
+        lambda names: "|".join(alias_map.get(norm_name(name), name) for name in str(names).split("|") if name)
+    )
+    return d, alias_map
+
+
+def build_dimensions(deliveries: pd.DataFrame, alias_map: dict):
+    """Create stable player/team dimensions; only explicit aliases are merged."""
+    role_rows = []
+    source_to_canonical = {}
+    for source_col, canonical_col, role in [
+        ("batter_source", "batter", "batter"),
+        ("non_striker_source", "non_striker", "non_striker"),
+        ("bowler_source", "bowler", "bowler"),
+        ("dismissed_player_source", "dismissed_player", "dismissed_player")
+    ]:
+        for source_value, canonical_value in zip(deliveries[source_col].fillna(""), deliveries[canonical_col].fillna("")):
+            source_names = str(source_value).split("|") if role == "dismissed_player" else [str(source_value)]
+            canonical_names = str(canonical_value).split("|") if role == "dismissed_player" else [str(canonical_value)]
+            for source_name, canonical_name in zip(source_names, canonical_names):
+                source_name, canonical_name = source_name.strip(), canonical_name.strip()
+                if source_name and canonical_name:
+                    source_to_canonical[source_name] = canonical_name
+                    role_rows.append({"player_name": canonical_name, "role_seen": role, "source_name": source_name})
+    role_df = pd.DataFrame(role_rows)
+    if role_df.empty:
+        players = pd.DataFrame(columns=["player_id", "player_name", "source_player_names", "roles_observed"])
+    else:
+        players = role_df.groupby("player_name").agg(
+            source_player_names=("source_name", lambda x: "|".join(sorted(set(x)))),
+            roles_observed=("role_seen", lambda x: "|".join(sorted(set(x))))
+        ).reset_index().sort_values("player_name")
+        players.insert(0, "player_id", players.player_name.map(
+            lambda name: "PLR_" + hashlib.sha1(norm_name(name).encode("utf-8")).hexdigest()[:12].upper()
+        ))
+    alias_review = pd.DataFrame([
+        {
+            "source_player_name": source_name,
+            "canonical_player_name": canonical_name,
+            "mapping_status": "MANUAL_CONFIRMED" if norm_name(source_name) in alias_map else "UNMAPPED_REVIEW",
+            "notes": "Explicit mapping in data/mappings/player_aliases.csv" if norm_name(source_name) in alias_map else "Retained as source label; do not merge without evidence"
+        }
+        for source_name, canonical_name in sorted(source_to_canonical.items())
+    ])
     team_names = sorted(set(deliveries.batting_team.dropna().astype(str)) |
                         set(deliveries.bowling_team.dropna().astype(str)))
-    teams = pd.DataFrame({"team_id": ["T" + str(i).zfill(3) for i in range(1, len(team_names)+1)],
-                          "team_name": team_names})
-    return players, teams
+    teams = pd.DataFrame({
+        "team_id": ["TEAM_" + hashlib.sha1(norm_name(name).encode("utf-8")).hexdigest()[:10].upper() for name in team_names],
+        "team_name": team_names
+    })
+    return players, teams, alias_review
 
 
 def build_partnerships(deliveries: pd.DataFrame):
@@ -348,7 +412,7 @@ def build_partnerships(deliveries: pd.DataFrame):
 
 def main():
     print("Downloading Cricsheet IPL JSON...")
-    d25, m25 = parse_cricsheet(get(CRICSHEET))
+    d25, m25 = parse_cricsheet(get(CRICSHEET, expect_zip=True))
     print(f"Cricsheet RCB deliveries: {len(d25):,}; matches: {len(m25):,}")
     print("Downloading 2026 community CSV...")
     d26 = parse_2026_csv(get(CSV_2026))
@@ -360,7 +424,7 @@ def main():
     d["phase"] = pd.cut(pd.to_numeric(d.over_number, errors="coerce"), [-1,5,14,19],
                         labels=["Powerplay","Middle","Death"]).astype("string").fillna("Other")
     batting, bowling, team, wickets = build_aggregates(d)
-    players, teams = build_dimensions(d)
+    d, alias_map = apply_player_aliases(d)\n    batting, bowling, team, wickets = build_aggregates(d)\n    players, teams, alias_review = build_dimensions(d, alias_map)
     partnerships = build_partnerships(d)
     d.to_csv(OUT/"FactDelivery_RCB.csv", index=False)
     m25.to_csv(OUT/"DimMatch_2025.csv", index=False)
@@ -374,7 +438,7 @@ def main():
     bowling.to_csv(OUT/"FactBowlingInnings_RCB.csv", index=False)
     team.to_csv(OUT/"FactTeamInnings_RCB.csv", index=False)
     wickets.to_csv(OUT/"FactWicket_RCB.csv", index=False)
-    players.to_csv(OUT/"DimPlayer.csv", index=False)
+    players.to_csv(OUT/"DimPlayer.csv", index=False)\n    alias_review.to_csv(OUT/"PlayerAliasReview.csv", index=False)
     teams.to_csv(OUT/"DimTeam.csv", index=False)
     partnerships.to_csv(OUT/"FactPartnership_RCB.csv", index=False)
     quality = pd.DataFrame([
