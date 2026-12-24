@@ -13,11 +13,11 @@ The pipeline downloads the Cricsheet IPL JSON archive for both 2025 and 2026, fi
 
 ## Latest successful build
 
-The Cricsheet-only rebuild is now successful on [GitHub Actions run 51598257777](https://github.com/HariPr555/RCB-IPL-Analysis-/actions/runs/51598257777). It replaces the previous 2026 community CSV ingestion with Cricsheet JSON for both seasons.
+The current Cricsheet-only rebuild is successful on [GitHub Actions run 51598528463](https://github.com/HariPr555/RCB-IPL-Analysis-/actions/runs/51598528463). The artifact SHA-256 is `d996e6cf788bb3869372ecc0c43e46ab825002eb30609ca44c2b0f3543748d65`. It replaces the previous 2026 community CSV ingestion with Cricsheet JSON for both seasons.
 
 - 7,217 delivery rows across 31 RCB matches: 3,450 deliveries / 15 matches in 2025 and 3,767 deliveries / 16 matches in 2026.
 - 221 batting-innings player rows, 178 bowling-innings player rows, 62 team innings, 367 wicket events and 191 RCB partnership stands.
-- 185 canonical player dimension rows before the three new official-scorecard-confirmed alias mappings are included in the next rebuild.
+- 185 canonical player dimension rows from 185 source labels; 20 explicit aliases are mapped and 165 labels remain in review.
 - 31 match rows and 31 date rows.
 - 43 automated validation checks: all 43 PASS. The obsolete community-CSV cumulative-score checks have been removed because Cricsheet does not supply that field.
 - Both seasons have 100% availability for actual delivery labels and non-boundary flags; match-winner metadata is available for all 15 2025 and 16 2026 matches. Fielder names are partial (76.70% in 2025; 78.53% in 2026).
@@ -62,4 +62,4 @@ Import the generated CSVs and follow `powerbi/PowerBI_Model_Guide.md` for star-s
 2. Cricsheet JSON format: https://cricsheet.org/format/json/
 3. Cricsheet match data and licence: https://cricsheet.org/matches/
 
-Cricsheet data requires attribution under its published licence. See `source_manifest.csv` for ingestion, quarantine and verification status of all listed sources.
+Cricsheet match data is licensed under the Open Data Commons Attribution License (ODC-BY 1.0); credit Cricsheet when redistributing derived data. See `source_manifest.csv` for ingestion, quarantine and verification status of all listed sources.
