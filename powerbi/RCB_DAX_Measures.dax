@@ -33,7 +33,7 @@ RCB Bowling Runs Conceded =
 CALCULATE(
     SUMX(
         FactDelivery,
-        FactDelivery[runs_total] - FactDelivery[bye] - FactDelivery[legbye]
+        FactDelivery[runs_total] - FactDelivery[bye] - FactDelivery[legbye] - FactDelivery[penalty]
     ),
     FactDelivery[is_rcb_bowling] = TRUE()
 )
@@ -51,7 +51,7 @@ DIVIDE([RCB Bowling Runs Conceded] * 6, [RCB Legal Balls Bowled])
 
 RCB Wickets =
 CALCULATE(
-    SUM(FactDelivery[wicket_flag]),
+    SUM(FactDelivery[bowler_wicket]),
     FactDelivery[is_rcb_bowling] = TRUE()
 )
 
@@ -66,7 +66,8 @@ RCB Dot Deliveries =
 CALCULATE(
     COUNTROWS(FactDelivery),
     FactDelivery[is_rcb_batting] = TRUE(),
-    FactDelivery[runs_total] = 0
+    FactDelivery[runs_total] = 0,
+    FactDelivery[wide] = 0
 )
 
 RCB Dot Ball % =
@@ -74,7 +75,8 @@ DIVIDE(
     [RCB Dot Deliveries],
     CALCULATE(
         COUNTROWS(FactDelivery),
-        FactDelivery[is_rcb_batting] = TRUE()
+        FactDelivery[is_rcb_batting] = TRUE(),
+        FactDelivery[wide] = 0
     )
 )
 
